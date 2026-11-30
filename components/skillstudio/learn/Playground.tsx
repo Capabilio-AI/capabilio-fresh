@@ -7,8 +7,8 @@ import { runJavaScript, runOnServer, runPython, runPythonData, type RunResult } 
 import type { RunnableLanguage } from "@/lib/practice/practice";
 import { CodeEditor } from "./CodeEditor";
 
-const LABEL: Record<PlaygroundLanguage, string> = { python: "Python", java: "Java", c: "C", cpp: "C++", javascript: "JavaScript", typescript: "TypeScript", html: "HTML", css: "CSS", sql: "SQL" };
-const asksForInput = (language: PlaygroundLanguage, code: string) => (language === "python" ? /\binput\s*\(/.test(code) : language === "c" ? /\bscanf\s*\(|\bgets\s*\(|\bfgets\s*\(/.test(code) : language === "cpp" ? /\bcin\s*>>|\bgetline\s*\(/.test(code) : language === "java" ? /\bScanner\b|\bBufferedReader\b/.test(code) : false);
+const LABEL: Record<PlaygroundLanguage, string> = { python: "Python", java: "Java", c: "C", cpp: "C++", javascript: "JavaScript", typescript: "TypeScript", csharp: "C#", html: "HTML", css: "CSS", sql: "SQL" };
+const asksForInput = (language: PlaygroundLanguage, code: string) => (language === "python" ? /\binput\s*\(/.test(code) : language === "c" ? /\bscanf\s*\(|\bgets\s*\(|\bfgets\s*\(/.test(code) : language === "cpp" ? /\bcin\s*>>|\bgetline\s*\(/.test(code) : language === "java" ? /\bScanner\b|\bBufferedReader\b/.test(code) : language === "csharp" ? /Console\.(ReadLine|In|Read)\b/.test(code) : false);
 
 function CopyButton({ text }: { text: string }) {
   const [done, setDone] = useState(false);
