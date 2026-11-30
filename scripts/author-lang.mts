@@ -90,6 +90,12 @@ const CONFIGS: Record<string, Cfg> = {
     compareWithLocal: true, nativeSolution: false,
     analogyFile: "lib/languages/analogies-extra-python.ts", analogyExport: "EXTRA_ANALOGIES_PYTHON", questionsExtra: "scripts/code-questions/python-extra.ts", questionsModule: "./code-questions/python.mts",
   },
+  sql: {
+    // analogies only: SQL lessons and problems are drafted by scripts/author-sql.mts
+    track: "sql", runner: "sql", dir: "lib/languages/sql", ext: "sql", modules: async () => (await import("./authoring/sql-modules")).SQL_MODULES,
+    style: "", questionRules: "", localCheck: () => ({ error: null, stdout: "" }), compareWithLocal: false, nativeSolution: false,
+    analogyFile: "lib/languages/analogies-extra-sql.ts", analogyExport: "EXTRA_ANALOGIES_SQL", questionsExtra: "", questionsModule: "",
+  },
 };
 
 // ------------------------------------------------------------------------------------------------ lessons
