@@ -12,7 +12,7 @@ const SPLITS: Readonly<Record<string, readonly [number, number, number, number]>
   cpp: [3, 3, 4, 3],
   sql: [3, 4, 4, 3],
   html: [1, 1, 1, 1],
-  javascript: [2, 1, 1, 1],
+  javascript: [4, 4, 3, 3],
   csharp: [1, 1, 1, 1],
 };
 
