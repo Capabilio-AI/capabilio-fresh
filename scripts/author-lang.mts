@@ -4,7 +4,7 @@
 //   npm run author -- questions  <track> <moduleKey|all>   draft code-reading snippets, keep only those the runner proves usable
 //   npm run author -- analogies  <track>                   one everyday analogy per new lesson
 //   npm run author -- index      <track>                   collect generated/*.json into challenges-extra.ts (and native-extra.ts when the track has native solutions)
-// Authoring uses Anthropic claude-sonnet-5-5 (AUTHOR_PROVIDER / AUTHOR_MODEL override). Tracks: c, python, java, cpp.
+// Authoring uses Anthropic claude-sonnet-5-5 (AUTHOR_PROVIDER / AUTHOR_MODEL override). Tracks: c, python, java, cpp, javascript.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -95,6 +95,18 @@ const CONFIGS: Record<string, Cfg> = {
     track: "sql", runner: "sql", dir: "lib/languages/sql", ext: "sql", modules: async () => (await import("./authoring/sql-modules")).SQL_MODULES,
     style: "", questionRules: "", localCheck: () => ({ error: null, stdout: "" }), compareWithLocal: false, nativeSolution: false,
     analogyFile: "lib/languages/analogies-extra-sql.ts", analogyExport: "EXTRA_ANALOGIES_SQL", questionsExtra: "", questionsModule: "",
+  javascript: {
+    track: "javascript", runner: "javascript", dir: "lib/languages/javascript", ext: "js", modules: async () => (await import("./authoring/javascript-modules")).JAVASCRIPT_MODULES,
+    style: `${SHARED}\n- Each program is Node.js 20 JavaScript (CommonJS) in ONE file, at most 32 lines and under 880 characters. Use only console.log for output and only core modules. No browser objects (no document, window, alert), no top-level await, no import statements. Never print the current time, Math.random, object addresses, or anything that depends on timer precision: when you use setTimeout, use different whole-number delays so the order is certain.`,
+    questionRules: `"body" = the WHOLE program (Node.js 20, CommonJS, console.log only, no require of non-core modules, no browser objects, no input, no Math.random, no current time; setTimeout only with clearly different delays). Leave "top" out.`,
+    localCheck: (code, file) => {
+      writeFileSync(`${file}.js`, code);
+      const run = spawnSync("node", ["--no-warnings", `${file}.js`], { input: "", encoding: "utf8", timeout: 15_000 });
+      if (run.status !== 0) return { error: `fails with node: ${(run.stderr || "").slice(-400)}`, stdout: "" };
+      return { error: null, stdout: run.stdout };
+    },
+    compareWithLocal: true, nativeSolution: true,
+    analogyFile: "lib/languages/analogies-extra-javascript.ts", analogyExport: "EXTRA_ANALOGIES_JAVASCRIPT", questionsExtra: "scripts/code-questions/javascript-extra.ts", questionsModule: "./code-questions/javascript.mts",
   },
   csharp: {
     track: "csharp", runner: "csharp", dir: "lib/languages/csharp", ext: "cs", modules: async () => (await import("./authoring/csharp-modules")).CSHARP_MODULES,
