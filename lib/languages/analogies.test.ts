@@ -3,6 +3,7 @@ import { cTrack } from "./c";
 import { pythonTrack } from "./python";
 import { javaTrack } from "./java";
 import { cppTrack } from "./cpp";
+import { sqlTrack } from "./sql";
 import { javascriptTrack } from "./javascript";
 import { allLessons } from "./types";
 import { ANALOGIES } from "./analogies";
@@ -13,6 +14,7 @@ describe("analogies", () => {
     expect(missing).toEqual([]);
   });
   it("every analogy belongs to a real lesson (no orphans)", () => {
+    const real = new Set([cTrack, pythonTrack, javaTrack, cppTrack, sqlTrack].flatMap((t) => allLessons(t).map((l) => `${t.key}/${l.key}`)));
     const real = new Set([cTrack, pythonTrack, javaTrack, cppTrack, javascriptTrack].flatMap((t) => allLessons(t).map((l) => `${t.key}/${l.key}`)));
     expect(Object.keys(ANALOGIES).filter((k) => !real.has(k))).toEqual([]);
   });

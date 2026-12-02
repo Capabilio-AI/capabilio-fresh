@@ -90,6 +90,11 @@ const CONFIGS: Record<string, Cfg> = {
     compareWithLocal: true, nativeSolution: false,
     analogyFile: "lib/languages/analogies-extra-python.ts", analogyExport: "EXTRA_ANALOGIES_PYTHON", questionsExtra: "scripts/code-questions/python-extra.ts", questionsModule: "./code-questions/python.mts",
   },
+  sql: {
+    // analogies only: SQL lessons and problems are drafted by scripts/author-sql.mts
+    track: "sql", runner: "sql", dir: "lib/languages/sql", ext: "sql", modules: async () => (await import("./authoring/sql-modules")).SQL_MODULES,
+    style: "", questionRules: "", localCheck: () => ({ error: null, stdout: "" }), compareWithLocal: false, nativeSolution: false,
+    analogyFile: "lib/languages/analogies-extra-sql.ts", analogyExport: "EXTRA_ANALOGIES_SQL", questionsExtra: "", questionsModule: "",
   javascript: {
     track: "javascript", runner: "javascript", dir: "lib/languages/javascript", ext: "js", modules: async () => (await import("./authoring/javascript-modules")).JAVASCRIPT_MODULES,
     style: `${SHARED}\n- Each program is Node.js 20 JavaScript (CommonJS) in ONE file, at most 32 lines and under 880 characters. Use only console.log for output and only core modules. No browser objects (no document, window, alert), no top-level await, no import statements. Never print the current time, Math.random, object addresses, or anything that depends on timer precision: when you use setTimeout, use different whole-number delays so the order is certain.`,

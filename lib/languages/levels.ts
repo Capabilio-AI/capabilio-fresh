@@ -10,7 +10,7 @@ const SPLITS: Readonly<Record<string, readonly [number, number, number, number]>
   java: [4, 5, 5, 4],
   python: [3, 3, 4, 4],
   cpp: [3, 3, 4, 3],
-  sql: [2, 2, 1, 1],
+  sql: [3, 4, 4, 3],
   html: [1, 1, 1, 1],
   javascript: [4, 4, 3, 3],
   csharp: [1, 1, 1, 1],
