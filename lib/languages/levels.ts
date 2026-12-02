@@ -14,9 +14,6 @@ const SPLITS: Readonly<Record<string, readonly [number, number, number, number]>
   html: [3, 3, 3, 3],
   javascript: [4, 4, 3, 3],
   csharp: [4, 4, 3, 3],
-  html: [1, 1, 1, 1],
-  javascript: [4, 4, 3, 3],
-  csharp: [1, 1, 1, 1],
 };
 
 /** The languages whose year exam is a set of Arena problems. SQL and HTML & CSS are not solved as algorithm problems, so their levels are proven by their modules alone. C# is on the platform's own judge, so it has the exam too, but only where that judge is switched on (NEXT_PUBLIC_EXTRA_LANGUAGES=1): without it a student could never take the exam. */
