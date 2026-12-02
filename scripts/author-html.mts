@@ -5,7 +5,7 @@
 //   npm run author:html -- problems <moduleKey|all>    lib/languages/html/generated/<module>.json
 //   npm run author:html -- index                       collect generated/*.json into lib/languages/html/challenges-extra.ts
 // Analogies use the shared script: npm run author -- analogies html
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import vm from "node:vm";
 import { z } from "zod";
 import { generateStructured as generate, type StructuredRequest } from "@/lib/ai/llm";
@@ -94,6 +94,15 @@ const Problem = z.object({
   commonMistakes: z.array(z.string().min(120).max(4500)).min(4).max(7),
 });
 
+// A lesson practice task is a small page: shorter pages, fewer requirements and mistakes keep three tasks per lesson light to ship.
+const PracticeProblem = z.object({
+  title: z.string().min(3).max(60), statement: z.string().min(40).max(500),
+  starter: z.string().min(60).max(1800), reference: z.string().min(100).max(2400),
+  requirements: z.array(z.object({ text: z.string().min(12).max(160), check: z.string().min(8).max(400) })).min(3).max(6),
+  commonMistakes: z.array(z.string().min(80).max(2400)).min(3).max(5),
+});
+const PRACTICE_SIZE = "\nSIZE: this is a short practice task. The reference page is at most 40 lines. Give 3 to 6 requirements and 3 to 5 common mistakes. Keep every page small and focused on the one idea.";
+
 // A requirement's check is an expression over the page reader `d` (see PageDoc). It is evaluated in an empty vm context with only these helpers, and anything outside a small vocabulary is refused.
 const FORBIDDEN = /\b(process|require|import|eval|Function|globalThis|global|constructor|prototype|__proto__|fetch|XMLHttpRequest|child_process|fs|window|document|this|while|for)\b/;
 const lc = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
@@ -114,12 +123,12 @@ const PAGE_API = `The page reader "d" has: d.all(cssSelector) returns an array o
 
 const sourceFor = (c: z.infer<typeof Problem>): HtmlChallenge => ({ kind: "html", title: c.title, statement: c.statement, starter: c.starter, reference: c.reference, commonMistakes: c.commonMistakes, requirements: c.requirements.map((r) => ({ text: r.text, test: compileCheck(r.check) })) });
 
-async function draftProblem(m: ModuleSpec) {
+async function draftProblem(label: string, brief: string, role = "that proves a module", schema: z.ZodType<z.infer<typeof Problem>> = Problem, size = "") {
   let feedback = "";
   for (let attempt = 1; attempt <= 5; attempt++) {
-    const { value: p } = await generateStructured({ task: "general", promptVersion: "author-html-problem-1", schema: Problem, temperature: 0.3, maxTokens: 14000,
-      system: `${STYLE}\nYou now write ONE page-building problem that proves a module. The student writes or completes ONE HTML page (CSS inside a <style> element). Give: "starter" (the page the editor opens with: a skeleton or the page to style, which must NOT already meet the requirements), "reference" (a correct, complete page that meets EVERY requirement), "requirements" (5 to 9 items; "text" is the sentence the student reads, concrete and checkable; "check" is a JavaScript EXPRESSION that is true when the page meets it), and "commonMistakes" (4 to 7 complete pages, each the reference with one or two realistic errors a student makes; every requirement must be failed by at least one of them, and every mistake must fail at least one requirement).\n${PAGE_API}\nWrite checks that accept any correct way of doing it (padding or padding-top; border or border-width; px or rem), never a particular spelling. Checks are single expressions: no statements, no loops, no assignments. Example checks: d.all("img").length > 0 && d.all("img").every(i => i.getAttribute("alt") !== null) ; d.hasDoctype ; isNonZeroLength(d.styleAny(".card", ["padding", "padding-top"])) ; d.one("meta[name=viewport]") !== null ; d.all("nav a").length >= 3 ; /^repeat\\(3/.test(lc(d.style(".grid", "grid-template-columns") ?? "")).`,
-      user: `Module "${m.title}". The problem: ${m.challengeBrief}${feedback ? `\n\nYour last draft was rejected: ${feedback}\nFix exactly that.` : ""}` });
+    const { value: p } = await generateStructured({ task: "general", promptVersion: "author-html-problem-1", schema, temperature: 0.3, maxTokens: 14000,
+      system: `${STYLE}\nYou now write ONE page-building problem ${role}. The student writes or completes ONE HTML page (CSS inside a <style> element). Give: "starter" (the page the editor opens with: a skeleton or the page to style, which must NOT already meet the requirements), "reference" (a correct, complete page that meets EVERY requirement), "requirements" (5 to 9 items, or as the SIZE note says; "text" is the sentence the student reads, concrete and checkable; "check" is a JavaScript EXPRESSION that is true when the page meets it), and "commonMistakes" (4 to 7 complete pages, each the reference with one or two realistic errors a student makes; every requirement must be failed by at least one of them, and every mistake must fail at least one requirement).\n${PAGE_API}\nWrite checks that accept any correct way of doing it (padding or padding-top; border or border-width; px or rem), never a particular spelling. Checks are single expressions: no statements, no loops, no assignments. Example checks: d.all("img").length > 0 && d.all("img").every(i => i.getAttribute("alt") !== null) ; d.hasDoctype ; isNonZeroLength(d.styleAny(".card", ["padding", "padding-top"])) ; d.one("meta[name=viewport]") !== null ; d.all("nav a").length >= 3 ; /^repeat\\(3/.test(lc(d.style(".grid", "grid-template-columns") ?? "")).${size}`,
+      user: `${label}. The problem: ${brief}${feedback ? `\n\nYour last draft was rejected: ${feedback}\nFix exactly that.` : ""}` });
     try {
       const ch = sourceFor(p);
       const ref = judgePage(ch, ch.reference);
@@ -137,7 +146,7 @@ async function draftProblem(m: ModuleSpec) {
       return p;
     } catch (e) { feedback = (e as Error).message; console.log(`  retry problem (${attempt}): ${feedback.slice(0, 240)}`); }
   }
-  throw new Error(`could not draft the problem for ${m.key}`);
+  throw new Error(`could not draft the problem for ${label}`);
 }
 
 async function problemsMode(which: string) {
@@ -146,14 +155,11 @@ async function problemsMode(which: string) {
   mkdirSync(`${DIR}/generated`, { recursive: true });
   for (const m of picked) {
     console.log(`Problem ${m.key}`);
-    writeFileSync(`${DIR}/generated/${m.key}.json`, JSON.stringify({ key: m.key, ...(await draftProblem(m)) }, null, 2) + "\n");
+    writeFileSync(`${DIR}/generated/${m.key}.json`, JSON.stringify({ key: m.key, ...(await draftProblem(`Module "${m.title}"`, m.challengeBrief)) }, null, 2) + "\n");
   }
 }
 
-function indexMode() {
-  const dir = `${DIR}/generated`;
-  const items = readdirSync(dir).filter((f) => f.endsWith(".json")).sort().map((f) => JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as z.infer<typeof Problem> & { key: string });
-  const body = items.map((c) => `  ${q(c.key)}: {
+const challengeBody = (items: (z.infer<typeof Problem> & { key: string })[]) => items.map((c) => `  ${q(c.key)}: {
     kind: "html",
     title: ${q(c.title)},
     statement: ${q(c.statement)},
@@ -166,12 +172,59 @@ ${c.requirements.map((r) => `      { text: ${q(r.text)}, test: (d) => Boolean(${
 ${c.commonMistakes.map((m) => `      ${q(m)},`).join("\n")}
     ],
   },`).join("\n");
-  writeFileSync(`${DIR}/challenges-extra.ts`, `// @ts-nocheck: the checks are model-drafted expressions over a loosely typed page reader; judgePage treats a check that throws as not met, and CI proves every one against its reference and mistakes.\n/* eslint-disable */\nimport type { HtmlChallenge } from "../types";\nimport { isNonZeroLength } from "../html-check";\n\n// Generated by scripts/author-html.mts index from ${dir}. Each requirement is a read-only check of the parsed page; CI proves the reference meets all, the starter does not, and every mistake fails one.\nconst lc = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();\nconst num = (v: string | null | undefined) => (v === null || v === undefined ? NaN : Number.parseFloat(v));\nconst labelled = (d: Parameters<HtmlChallenge["requirements"][number]["test"]>[0], words: string): Element | null => {\n  const label = d.all("label").find((l) => lc(d.text(l)).includes(words));\n  const id = label?.getAttribute("for");\n  return id ? d.all("input, select, textarea").find((e) => e.getAttribute("id") === id) ?? null : null;\n};\nvoid num; void labelled; void isNonZeroLength;\n\nexport const extraChallenges: Record<string, HtmlChallenge> = {\n${body}\n};\n`);
+
+const FILE_HEAD = (dir: string) => `// @ts-nocheck: the checks are model-drafted expressions over a loosely typed page reader; judgePage treats a check that throws as not met, and CI proves every one against its reference and mistakes.\n/* eslint-disable */\nimport type { HtmlChallenge } from "../types";\nimport { isNonZeroLength } from "../html-check";\n\n// Generated by scripts/author-html.mts from ${dir}. Each requirement is a read-only check of the parsed page; CI proves the reference meets all, the starter does not, and every mistake fails one.\nconst lc = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();\nconst num = (v: string | null | undefined) => (v === null || v === undefined ? NaN : Number.parseFloat(v));\nconst labelled = (d: Parameters<HtmlChallenge["requirements"][number]["test"]>[0], words: string): Element | null => {\n  const label = d.all("label").find((l) => lc(d.text(l)).includes(words));\n  const id = label?.getAttribute("for");\n  return id ? d.all("input, select, textarea").find((e) => e.getAttribute("id") === id) ?? null : null;\n};\nvoid num; void labelled; void isNonZeroLength;\n\n`;
+
+function indexMode() {
+  const dir = `${DIR}/generated`;
+  const items = readdirSync(dir).filter((f) => f.endsWith(".json")).sort().map((f) => JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as z.infer<typeof Problem> & { key: string });
+  writeFileSync(`${DIR}/challenges-extra.ts`, `${FILE_HEAD(dir)}export const extraChallenges: Record<string, HtmlChallenge> = {\n${challengeBody(items)}\n};\n`);
   console.log(`wrote ${items.length} problems`);
+}
+
+// ------------------------------------------------------------------------------------------------ practice
+// Three tasks per lesson (easy, medium, hard): small pages, proven like a module problem. generated/practice/<lessonKey>.json holds the three; practice-index writes html/practice.ts.
+const LEVELS = [
+  ["easy", "EASY: use only the main idea of this lesson, one clear step. A student who just read the lesson must be able to do it."],
+  ["medium", "MEDIUM: use this lesson's idea together with ideas from earlier lessons, and include one trap the lesson warns about."],
+  ["hard", "HARD: a real-page task that needs this lesson's idea in a less obvious way, in two or three steps. It must still be doable with what was taught up to this lesson."],
+] as const;
+
+async function practiceMode(which: string) {
+  const { htmlTrack } = await import("@/lib/languages/html");
+  const picked = htmlTrack.modules.filter((m) => which === "all" || m.key === which);
+  if (picked.length === 0) throw new Error("no such module");
+  const all = htmlTrack.modules.flatMap((m) => m.lessons);
+  mkdirSync(`${DIR}/generated/practice`, { recursive: true });
+  for (const m of picked) for (const l of m.lessons) {
+    const file = `${DIR}/generated/practice/${l.key}.json`;
+    if (existsSync(file)) continue;
+    const before = all.slice(0, all.indexOf(l) + 1).map((x) => x.title).join("; ");
+    const tasks: unknown[] = [];
+    for (const [level, rule] of LEVELS) {
+      console.log(`Practice ${l.key} ${level}`);
+      const brief = `The lesson "${l.title}" in module "${m.title}" taught: ${l.lesson.summary} Key points: ${l.lesson.takeaways.join(" ")} Common mistakes: ${l.lesson.mistakes.join(" ")}\nHTML and CSS taught so far, in order: ${before}. Need nothing taught later.\n${rule}\nUse a different small page from the lesson's own examples (a college notice, a canteen menu, a club poster, a result card, a signup form, a timetable). The starter is a small page with real work left to do.`;
+      tasks.push({ key: l.key, ...(await draftProblem(`Practice for "${l.title}"`, brief, "that gives a student practice on one lesson", PracticeProblem, PRACTICE_SIZE)) });
+    }
+    writeFileSync(file, JSON.stringify(tasks, null, 2) + "\n");
+  }
+}
+
+function practiceIndexMode() {
+  const dir = `${DIR}/generated/practice`;
+  const files = readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
+  const body = files.map((f) => {
+    const items = (JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as (z.infer<typeof Problem> & { key: string })[]).map((c, i) => ({ ...c, key: String(i) }));
+    return `  ${q(f.replace(/\.json$/, ""))}: Object.values({\n${challengeBody(items)}\n}),`;
+  }).join("\n");
+  writeFileSync(`${DIR}/practice.ts`, `${FILE_HEAD(dir)}export const lessonPractice: Record<string, HtmlChallenge[]> = {\n${body}\n};\n`);
+  console.log(`wrote practice for ${files.length} lessons`);
 }
 
 const [mode, which = "all"] = process.argv.slice(2);
 if (mode === "lessons") await lessonsMode(which);
 else if (mode === "problems") await problemsMode(which);
 else if (mode === "index") indexMode();
-else throw new Error("usage: author:html <lessons|problems|index> [moduleKey|all]");
+else if (mode === "practice") await practiceMode(which);
+else if (mode === "practice-index") practiceIndexMode();
+else throw new Error("usage: author:html <lessons|problems|index|practice|practice-index> [moduleKey|all]");

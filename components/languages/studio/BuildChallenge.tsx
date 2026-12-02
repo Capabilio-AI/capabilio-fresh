@@ -7,6 +7,8 @@ import { CodeEditor } from "@/components/skillstudio/learn/CodeEditor";
 import type { PublicExercise } from "@/lib/practice/practice";
 import type { TestResult } from "@/lib/practice/verify";
 import type { StepState } from "@/lib/languages/step-proof";
+import { PRACTICE_TRACKS } from "@/lib/languages/practice-rules";
+import { LessonPractice } from "./LessonPractice";
 
 type Load = { s: "loading" } | { s: "pending" } | { s: "none" } | { s: "unavailable" } | { s: "ready"; exercises: PublicExercise[]; passed: Record<string, boolean> };
 type Outcome = { results: TestResult[]; passed: boolean; error: string | null } | { message: string } | null;
@@ -40,7 +42,7 @@ function useChallenges(track: string, lessonKey: string): Load {
  * Build: a live coding challenge about what the learner just studied. A problem statement, an editor, and Run & Check against tests (some hidden). The server
  * grades it and records the pass; this screen never decides whether the challenge is passed.
  */
-export function BuildChallenge({ track, lessonKey, step, onStep }: { track: string; lessonKey: string; step: StepState; onStep: (s: StepState) => void }) {
+function StdinBuild({ track, lessonKey, step, onStep }: { track: string; lessonKey: string; step: StepState; onStep: (s: StepState) => void }) {
   const load = useChallenges(track, lessonKey);
   const [at, setAt] = useState(0);
   const [codes, setCodes] = useState<Record<string, string>>({});
@@ -118,4 +120,9 @@ export function BuildChallenge({ track, lessonKey, step, onStep }: { track: stri
       )}
     </div>
   );
+}
+
+/** SQL and HTML lessons carry graded tasks written ahead of time; every other language gets exercises written for the lesson on demand. */
+export function BuildChallenge(props: { track: string; lessonKey: string; step: StepState; onStep: (s: StepState) => void }) {
+  return PRACTICE_TRACKS.includes(props.track) ? <LessonPractice {...props} /> : <StdinBuild {...props} />;
 }
