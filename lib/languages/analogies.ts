@@ -18,6 +18,7 @@ import { EXTRA_ANALOGIES } from "./analogies-extra";
 import { EXTRA_ANALOGIES_PYTHON } from "./analogies-extra-python";
 import { EXTRA_ANALOGIES_JAVA } from "./analogies-extra-java";
 import { EXTRA_ANALOGIES_CPP } from "./analogies-extra-cpp";
+import { EXTRA_ANALOGIES_HTML } from "./analogies-extra-html";
 import { EXTRA_ANALOGIES_CSHARP } from "./analogies-extra-csharp";
 import { EXTRA_ANALOGIES_SQL } from "./analogies-extra-sql";
 import { EXTRA_ANALOGIES_JAVASCRIPT } from "./analogies-extra-javascript";
@@ -27,6 +28,7 @@ export const ANALOGIES: Readonly<Record<string, Analogy>> = {
   ...EXTRA_ANALOGIES_PYTHON,
   ...EXTRA_ANALOGIES_JAVA,
   ...EXTRA_ANALOGIES_CPP,
+  ...EXTRA_ANALOGIES_HTML,
   ...EXTRA_ANALOGIES_CSHARP,
   ...EXTRA_ANALOGIES_SQL,
   ...EXTRA_ANALOGIES_JAVASCRIPT,

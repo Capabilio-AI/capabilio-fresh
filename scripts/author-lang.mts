@@ -116,6 +116,12 @@ const CONFIGS: Record<string, Cfg> = {
     compareWithLocal: false, nativeSolution: true,
     analogyFile: "lib/languages/analogies-extra-csharp.ts", analogyExport: "EXTRA_ANALOGIES_CSHARP", questionsExtra: "scripts/code-questions/csharp-extra.ts", questionsModule: "./code-questions/csharp.mts",
   },
+  html: {
+    // analogies only: HTML & CSS lessons and problems are drafted by scripts/author-html.mts
+    track: "html", runner: "html", dir: "lib/languages/html", ext: "html", modules: async () => (await import("./authoring/html-modules")).HTML_MODULES,
+    style: "", questionRules: "", localCheck: () => ({ error: null, stdout: "" }), compareWithLocal: false, nativeSolution: false,
+    analogyFile: "lib/languages/analogies-extra-html.ts", analogyExport: "EXTRA_ANALOGIES_HTML", questionsExtra: "", questionsModule: "",
+  },
 };
 
 // ------------------------------------------------------------------------------------------------ lessons

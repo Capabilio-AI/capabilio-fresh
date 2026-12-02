@@ -27,6 +27,7 @@
     "exercises:bulk": "node --env-file=.env.local --import tsx scripts/exercises-bulk.mts",
     "judge:health": "node --env-file=.env.local --import tsx scripts/judge-health.mts",
     "author:sql": "node --env-file=.env.local --import tsx scripts/author-sql.mts",
+    "author:html": "node --env-file=.env.local --import tsx scripts/author-html.mts",
     "author": "node --env-file=.env.local --import tsx scripts/author-lang.mts",
     "author:cq": "node --env-file=.env.local --import tsx scripts/author-c-questions.mts",
     "author:ca": "node --env-file=.env.local --import tsx scripts/author-c-analogies.mts",
