@@ -18,6 +18,7 @@ import { EXTRA_ANALOGIES } from "./analogies-extra";
 import { EXTRA_ANALOGIES_PYTHON } from "./analogies-extra-python";
 import { EXTRA_ANALOGIES_JAVA } from "./analogies-extra-java";
 import { EXTRA_ANALOGIES_CPP } from "./analogies-extra-cpp";
+import { EXTRA_ANALOGIES_CSHARP } from "./analogies-extra-csharp";
 import { EXTRA_ANALOGIES_SQL } from "./analogies-extra-sql";
 import { EXTRA_ANALOGIES_JAVASCRIPT } from "./analogies-extra-javascript";
 
@@ -26,6 +27,7 @@ export const ANALOGIES: Readonly<Record<string, Analogy>> = {
   ...EXTRA_ANALOGIES_PYTHON,
   ...EXTRA_ANALOGIES_JAVA,
   ...EXTRA_ANALOGIES_CPP,
+  ...EXTRA_ANALOGIES_CSHARP,
   ...EXTRA_ANALOGIES_SQL,
   ...EXTRA_ANALOGIES_JAVASCRIPT,
   "c/program-structure": { icon: "🍳", title: "A recipe", text: "A C program is like a recipe: steps in order. The kitchen, your computer, follows them from the first line to the last.", pairs: [["Recipe card", "Source file (.c)"], ["The first step of cooking", "main() function"], ["Ingredients listed on top", "#include lines"]], differs: "A person can read a recipe as it is. A C program must first be translated by a compiler into something the computer can run." },

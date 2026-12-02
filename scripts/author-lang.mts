@@ -108,6 +108,14 @@ const CONFIGS: Record<string, Cfg> = {
     compareWithLocal: true, nativeSolution: true,
     analogyFile: "lib/languages/analogies-extra-javascript.ts", analogyExport: "EXTRA_ANALOGIES_JAVASCRIPT", questionsExtra: "scripts/code-questions/javascript-extra.ts", questionsModule: "./code-questions/javascript.mts",
   },
+  csharp: {
+    track: "csharp", runner: "csharp", dir: "lib/languages/csharp", ext: "cs", modules: async () => (await import("./authoring/csharp-modules")).CSHARP_MODULES,
+    style: `${SHARED}\n- Each program is C# on .NET 10 in ONE file, at most 32 lines and under 880 characters, compiled with plain csc: write the usings you need (using System; using System.Collections.Generic; using System.Linq; using System.Threading.Tasks; and so on), put everything in "class Program" with "static void Main()" (or "static async Task Main()" when you use await). Other classes, records, interfaces and structs may sit beside Program in the same file. Use only the standard library. Do not print the time, a Random without a fixed seed, object hash codes, or anything that depends on thread timing (join or await before printing); when you use Task.Delay, use clearly different whole-number delays.`,
+    questionRules: `"body" = the statements inside Main (no class, no Main). Optional "top" = complete type declarations (classes, records, interfaces, structs, static classes) that go beside Program. System, System.Collections.Generic, System.Linq and System.Text are already imported. No input, no Random without a fixed seed, no thread timing, no object hash codes.`,
+    localCheck: () => ({ error: null, stdout: "" }),
+    compareWithLocal: false, nativeSolution: true,
+    analogyFile: "lib/languages/analogies-extra-csharp.ts", analogyExport: "EXTRA_ANALOGIES_CSHARP", questionsExtra: "scripts/code-questions/csharp-extra.ts", questionsModule: "./code-questions/csharp.mts",
+  },
 };
 
 // ------------------------------------------------------------------------------------------------ lessons
