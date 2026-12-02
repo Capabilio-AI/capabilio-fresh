@@ -95,6 +95,21 @@ const CONFIGS: Record<string, Cfg> = {
     track: "sql", runner: "sql", dir: "lib/languages/sql", ext: "sql", modules: async () => (await import("./authoring/sql-modules")).SQL_MODULES,
     style: "", questionRules: "", localCheck: () => ({ error: null, stdout: "" }), compareWithLocal: false, nativeSolution: false,
     analogyFile: "lib/languages/analogies-extra-sql.ts", analogyExport: "EXTRA_ANALOGIES_SQL", questionsExtra: "", questionsModule: "",
+  },
+  csharp: {
+    track: "csharp", runner: "csharp", dir: "lib/languages/csharp", ext: "cs", modules: async () => (await import("./authoring/csharp-modules")).CSHARP_MODULES,
+    style: `${SHARED}\n- Each program is C# on .NET 10 in ONE file, at most 32 lines and under 880 characters, compiled with plain csc: write the usings you need (using System; using System.Collections.Generic; using System.Linq; using System.Threading.Tasks; and so on), put everything in "class Program" with "static void Main()" (or "static async Task Main()" when you use await). Other classes, records, interfaces and structs may sit beside Program in the same file. Use only the standard library. Do not print the time, a Random without a fixed seed, object hash codes, or anything that depends on thread timing (join or await before printing); when you use Task.Delay, use clearly different whole-number delays.`,
+    questionRules: `"body" = the statements inside Main (no class, no Main). Optional "top" = complete type declarations (classes, records, interfaces, structs, static classes) that go beside Program. System, System.Collections.Generic, System.Linq and System.Text are already imported. No input, no Random without a fixed seed, no thread timing, no object hash codes.`,
+    localCheck: () => ({ error: null, stdout: "" }),
+    compareWithLocal: false, nativeSolution: true,
+    analogyFile: "lib/languages/analogies-extra-csharp.ts", analogyExport: "EXTRA_ANALOGIES_CSHARP", questionsExtra: "scripts/code-questions/csharp-extra.ts", questionsModule: "./code-questions/csharp.mts",
+  },
+  html: {
+    // analogies only: HTML & CSS lessons and problems are drafted by scripts/author-html.mts
+    track: "html", runner: "html", dir: "lib/languages/html", ext: "html", modules: async () => (await import("./authoring/html-modules")).HTML_MODULES,
+    style: "", questionRules: "", localCheck: () => ({ error: null, stdout: "" }), compareWithLocal: false, nativeSolution: false,
+    analogyFile: "lib/languages/analogies-extra-html.ts", analogyExport: "EXTRA_ANALOGIES_HTML", questionsExtra: "", questionsModule: "",
+  },
   javascript: {
     track: "javascript", runner: "javascript", dir: "lib/languages/javascript", ext: "js", modules: async () => (await import("./authoring/javascript-modules")).JAVASCRIPT_MODULES,
     style: `${SHARED}\n- Each program is Node.js 20 JavaScript (CommonJS) in ONE file, at most 32 lines and under 880 characters. Use only console.log for output and only core modules. No browser objects (no document, window, alert), no top-level await, no import statements. Never print the current time, Math.random, object addresses, or anything that depends on timer precision: when you use setTimeout, use different whole-number delays so the order is certain.`,

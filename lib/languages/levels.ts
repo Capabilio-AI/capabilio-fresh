@@ -11,12 +11,15 @@ const SPLITS: Readonly<Record<string, readonly [number, number, number, number]>
   python: [3, 3, 4, 4],
   cpp: [3, 3, 4, 3],
   sql: [3, 4, 4, 3],
+  html: [3, 3, 3, 3],
+  javascript: [4, 4, 3, 3],
+  csharp: [4, 4, 3, 3],
   html: [1, 1, 1, 1],
   javascript: [4, 4, 3, 3],
   csharp: [1, 1, 1, 1],
 };
 
-/** The languages whose year exam is a set of Arena problems. SQL and HTML & CSS are not solved as algorithm problems, and C# is not on the shared judge, so their levels are proven by their modules alone. */
+/** The languages whose year exam is a set of Arena problems. SQL and HTML & CSS are not solved as algorithm problems, so their levels are proven by their modules alone. C# is on the platform's own judge, so it has the exam too, but only where that judge is switched on (NEXT_PUBLIC_EXTRA_LANGUAGES=1): without it a student could never take the exam. */
 const ARENA_EXAM = new Set(["c", "cpp", "java", "python", "javascript"]);
 
 export interface Level { n: TierNumber; key: string; label: string; year: number; modules: TrackModule[] }
@@ -41,7 +44,7 @@ export function levelOfModule(track: Pick<Track, "key" | "modules">, moduleKey: 
 
 /** The area under which a language's year exams are recorded. */
 export const examArea = (trackKey: string) => `lang-${trackKey}`;
-export const hasArenaExam = (trackKey: string): boolean => ARENA_EXAM.has(trackKey);
+export const hasArenaExam = (trackKey: string): boolean => ARENA_EXAM.has(trackKey) || (trackKey === "csharp" && process.env.NEXT_PUBLIC_EXTRA_LANGUAGES === "1");
 
 /**
  * Pure. The levels a student has proven. A level is proven when every one of its modules is proven and, for a language with an Arena exam, the year exam is passed;

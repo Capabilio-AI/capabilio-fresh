@@ -1,5 +1,17 @@
-import { withChallenges, type Track } from "../types";
+import { withChallenges, withCodeQuestions, type Track } from "../types";
 import { challenges } from "./challenges";
+import { extraChallenges } from "./challenges-extra";
+import { codeQuestions } from "./code-questions";
+import { controlMethods } from "./m3-control-methods";
+import { stringsText } from "./m4-strings-text";
+import { collectionsDeep } from "./m5-collections";
+import { oopDesign } from "./m6-oop-design";
+import { linqDeep } from "./m7-linq";
+import { asyncTasks } from "./m8-async-tasks";
+import { errorsIo } from "./m9-errors-io";
+import { algorithms } from "./m10-algorithms";
+import { designTesting } from "./m11-design-testing";
+import { interviewCs } from "./m12-interview";
 import { csBasics, csData } from "./m1-basics-data";
 import { csOop, csModern } from "./m2-oop-modern";
 
@@ -14,5 +26,5 @@ export const csharpTrack: Track = {
     { title: "Microsoft Learn: A tour of C#", url: "https://learn.microsoft.com/en-us/dotnet/csharp/tour-of-csharp/" },
     { title: ".NET documentation", url: "https://learn.microsoft.com/en-us/dotnet/" },
   ],
-  modules: withChallenges([csBasics, csData, csOop, csModern], challenges),
+  modules: withCodeQuestions(withChallenges([csBasics, csData, controlMethods, stringsText, csOop, collectionsDeep, oopDesign, linqDeep, csModern, asyncTasks, errorsIo, algorithms, designTesting, interviewCs], { ...challenges, ...extraChallenges }), codeQuestions),
 };

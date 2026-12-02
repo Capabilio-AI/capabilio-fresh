@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Languages the code runner can run (see lib/code-execution/wandbox.ts) that a lesson example may be in. SQL has no runner, so it is not here. */
-export type RunnableLanguage = "python" | "java" | "c" | "cpp" | "javascript" | "typescript";
+export type RunnableLanguage = "python" | "java" | "c" | "cpp" | "javascript" | "typescript" | "csharp";
 /** Exercises are standard-input to standard-output programs, so they are offered where that works the same way in every case. */
 export const EXERCISE_LANGUAGES: readonly RunnableLanguage[] = ["python", "java", "c", "cpp"];
 /**
@@ -22,6 +22,7 @@ export function restoreLineBreaks(code: string): string {
 
 const BY_NAME: [RegExp, RunnableLanguage][] = [
   [/\btypescript\b/i, "typescript"],
+  [/(^|[^a-z0-9+#])c#|\bcsharp\b/i, "csharp"],
   [/\bjavascript\b|\bnode\.?js\b/i, "javascript"],
   [/\bc\+\+|\bcpp\b/i, "cpp"],
   [/\bjava\b/i, "java"],
@@ -39,6 +40,7 @@ export function runnableLanguage(topicTitle: string, code?: string | null): Runn
   if (/^\s*select\b|\bfrom\s+\w+\s+(where|join|group)/im.test(code)) return null;
   if (/#include\s*<(iostream|vector|string|algorithm)>|std::|cout\s*<</.test(code)) return "cpp";
   if (/#include\s*<stdio\.h>|\bprintf\s*\(/.test(code)) return "c";
+  if (/Console\.(WriteLine|ReadLine)\(|static\s+void\s+Main\s*\(/.test(code)) return "csharp";
   if (/System\.out\.|public\s+static\s+void\s+main/.test(code)) return "java";
   if (/console\.log\(|=>\s*[{(]|\bconst\s+\w+\s*=/.test(code)) return "javascript";
   if (/^\s*def\s+\w+\(|^\s*import\s+\w+|\bprint\(/m.test(code)) return "python";
@@ -84,7 +86,7 @@ export function publicExercise(e: StoredExercise): PublicExercise {
 export type TopicSource = { kind: "topic"; nodeKey: string } | { kind: "track"; track: string; lessonKey: string };
 export const topicKeyFor = (s: TopicSource): string => (s.kind === "topic" ? `topic:${s.nodeKey}` : `track:${s.track}:${s.lessonKey}`);
 
-const LANGUAGE_NAME: Record<RunnableLanguage, string> = { python: "Python 3", java: "Java 21 (class Main with public static void main)", c: "C (gcc, C17)", cpp: "C++ (g++, C++17)", javascript: "JavaScript (Node 20)", typescript: "TypeScript" };
+const LANGUAGE_NAME: Record<RunnableLanguage, string> = { python: "Python 3", java: "Java 21 (class Main with public static void main)", c: "C (gcc, C17)", cpp: "C++ (g++, C++17)", javascript: "JavaScript (Node 20)", typescript: "TypeScript", csharp: "C# (.NET 10, class Program with static void Main)" };
 
 export const EXERCISE_SYSTEM = `You write short coding exercises for beginners, in the style of a classroom tutorial. You answer with JSON only.
 Every exercise is a complete program that reads ALL its input from standard input and prints its result to standard output. It must be fully deterministic: no randomness, no dates or times, no network or files, no reliance on locale. The same input always gives exactly the same output.
