@@ -1,5 +1,6 @@
 "use client";
 
+import { PRACTICE_TRACKS } from "@/lib/languages/practice-rules";
 import { useState } from "react";
 import clsx from "clsx";
 import { ConceptPanel, type StudioExample } from "./ConceptPanel";
@@ -35,7 +36,7 @@ export function LessonStudio({ track, lessonKey, title, minutes, lesson, analogy
           <ProvePanel track={track} lessonKey={lessonKey} lesson={lesson} example={examples[at] ?? null} step={step} onStep={setStep} stage={stage} onStage={setStage} initialAnswers={initialAnswers} />
         </div>
       </div>
-      <MasteryStrip step={step} next={next} moduleTest={moduleTest} proveHref={step.challenge !== "none" ? `/arena/prove/${track}/${lessonKey}` : undefined} />
+      <MasteryStrip step={step} next={next} moduleTest={moduleTest} proveHref={step.challenge !== "none" && !PRACTICE_TRACKS.includes(track) ? `/arena/prove/${track}/${lessonKey}` : undefined} />
     </div>
   );
 }

@@ -21,7 +21,7 @@ interface Loaded { language: string; state: State; questions: TestQuestion[]; pr
 type Cells = (string | number | null)[][];
 interface SqlRow { index: number; passed: boolean; hidden: boolean; message?: string; expected?: { columns: string[]; rows: Cells }; actual?: { columns: string[]; rows: Cells } }
 
-function Table({ columns, rows, caption }: { columns: string[]; rows: Cells; caption: string }) {
+export function Table({ columns, rows, caption }: { columns: string[]; rows: Cells; caption: string }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-[var(--m-rule)]">
       <table className="w-full text-left font-lp-mono text-[12.5px]">

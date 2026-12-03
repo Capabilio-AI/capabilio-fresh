@@ -4,7 +4,7 @@
 //   npm run author:sql -- problems <moduleKey|all>    draft the module problem -> lib/languages/sql/generated/<module>.json
 //   npm run author:sql -- index                       collect generated/*.json into challenges-extra.ts
 // Analogies use the shared script: npm run author -- analogies sql
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import { generateStructured as generate, type StructuredRequest } from "@/lib/ai/llm";
 import { buildSeedSql } from "@/lib/arena-workstations/engines/seed-sql";
@@ -104,12 +104,12 @@ const Problem = z.object({
   starter: z.string().min(5).max(400), commonMistakes: z.array(z.string().min(10).max(1500)).min(3).max(4),
 });
 
-async function draftProblem(m: ModuleSpec) {
+async function draftProblem(label: string, brief: string, role = "that proves a module") {
   let feedback = "";
   for (let attempt = 1; attempt <= 5; attempt++) {
     const { value: p } = await generateStructured({ task: "general", promptVersion: "author-sql-problem-1", schema: Problem, temperature: 0.3, maxTokens: 9000,
-      system: `${STYLE}\nYou now write ONE SQL problem that proves a module. The student writes ${"a single SELECT (mode query) or a script of changes (mode script)"}. Give exactly 3 datasets: the SAME tables and columns each time, with different rows. Dataset 1 is shown to the student (at most 10 rows per table); datasets 2 and 3 are hidden variants with different values that include edge cases (ties, NULLs, a group of size one, an empty match). Every row has a value for every column (null only where the problem needs NULL). "statement" says exactly which columns to return, in which order, and how to sort, so there is only one right answer. "reference" is the correct solution. In mode script, "reference" is a script of statements (INSERT, UPDATE, DELETE, ALTER TABLE, CREATE INDEX or CREATE TABLE) and "probes" are 2 to 4 read-only SELECT statements that look at the result; in mode query leave "probes" empty. "starter" is a comment listing the tables, then the start of an answer. "commonMistakes" are 3 or 4 complete wrong answers a student plausibly writes (wrong join, missing condition, WHERE instead of HAVING, ignoring NULL or ties); each must give a DIFFERENT result from the reference on at least one dataset but still run without errors. ordered is true when row order is part of the answer.`,
-      user: `Module "${m.title}". The problem: ${m.challengeBrief}${feedback ? `\n\nYour last draft was rejected: ${feedback}\nFix exactly that.` : ""}` });
+      system: `${STYLE}\nYou now write ONE SQL problem ${role}. The student writes ${"a single SELECT (mode query) or a script of changes (mode script)"}. Give exactly 3 datasets: the SAME tables and columns each time, with different rows. Dataset 1 is shown to the student (at most 10 rows per table); datasets 2 and 3 are hidden variants with different values that include edge cases (ties, NULLs, a group of size one, an empty match). Every row has a value for every column (null only where the problem needs NULL). "statement" says exactly which columns to return, in which order, and how to sort, so there is only one right answer. "reference" is the correct solution. In mode script, "reference" is a script of statements (INSERT, UPDATE, DELETE, ALTER TABLE, CREATE INDEX or CREATE TABLE) and "probes" are 2 to 4 read-only SELECT statements that look at the result; in mode query leave "probes" empty. "starter" is a comment listing the tables, then the start of an answer. "commonMistakes" are 3 or 4 complete wrong answers a student plausibly writes (wrong join, missing condition, WHERE instead of HAVING, ignoring NULL or ties); each must give a DIFFERENT result from the reference on at least one dataset but still run without errors. ordered is true when row order is part of the answer.`,
+      user: `${label}. The problem: ${brief}${feedback ? `\n\nYour last draft was rejected: ${feedback}\nFix exactly that.` : ""}` });
     try {
       const shape = (d: z.infer<typeof Table>[]) => JSON.stringify(d.map((t) => [t.name, t.columns.map((c) => `${c.name}:${c.type}`)]));
       for (const d of p.datasets) if (shape(d) !== shape(p.datasets[0])) throw new Error("the 3 datasets do not have the same tables and columns");
@@ -137,7 +137,7 @@ async function draftProblem(m: ModuleSpec) {
       return ch;
     } catch (e) { feedback = (e as Error).message; console.log(`  retry problem (${attempt}): ${feedback.slice(0, 220)}`); }
   }
-  throw new Error(`could not draft the problem for ${m.key}`);
+  throw new Error(`could not draft the problem for ${label}`);
 }
 
 async function problemsMode(which: string) {
@@ -146,8 +146,44 @@ async function problemsMode(which: string) {
   mkdirSync(`${DIR}/generated`, { recursive: true });
   for (const m of picked) {
     console.log(`Problem ${m.key}`);
-    writeFileSync(`${DIR}/generated/${m.key}.json`, JSON.stringify({ key: m.key, ...(await draftProblem(m)) }, null, 2) + "\n");
+    writeFileSync(`${DIR}/generated/${m.key}.json`, JSON.stringify({ key: m.key, ...(await draftProblem(`Module "${m.title}"`, m.challengeBrief)) }, null, 2) + "\n");
   }
+}
+
+// ------------------------------------------------------------------------------------------------ practice
+// Three graded tasks for every lesson (easy, medium, hard), proven the same way as a module problem. Written to generated/practice/<lessonKey>.json; `practice-index` collects them.
+const LEVELS = [
+  ["easy", "EASY: use only the main idea of this lesson, on one or two tables, one clear step. A student who just read the lesson must be able to solve it."],
+  ["medium", "MEDIUM: use this lesson's idea together with ideas from earlier lessons, and include one trap the lesson warns about (NULL, a tie, a duplicate, a missing match)."],
+  ["hard", "HARD: a placement-interview style task that needs this lesson's idea in a less obvious way, in two or three steps. It must still be solvable with the SQL taught up to this lesson."],
+] as const;
+
+async function practiceMode(which: string) {
+  const { sqlTrack } = await import("@/lib/languages/sql");
+  const picked = sqlTrack.modules.filter((m) => which === "all" || m.key === which);
+  if (picked.length === 0) throw new Error("no such module");
+  const all = sqlTrack.modules.flatMap((m) => m.lessons);
+  mkdirSync(`${DIR}/generated/practice`, { recursive: true });
+  for (const m of picked) for (const l of m.lessons) {
+    const file = `${DIR}/generated/practice/${l.key}.json`;
+    if (existsSync(file)) continue;
+    const before = all.slice(0, all.indexOf(l) + 1).map((x) => x.title).join("; ");
+    const tasks: unknown[] = [];
+    for (const [level, rule] of LEVELS) {
+      console.log(`Practice ${l.key} ${level}`);
+      const brief = `The lesson "${l.title}" in module "${m.title}" taught: ${l.lesson.summary} Key points: ${l.lesson.takeaways.join(" ")} Common mistakes: ${l.lesson.mistakes.join(" ")}\nSQL taught so far, in order: ${before}. Do not need anything taught later.\n${rule}\nA different story and different tables from the lesson's own examples where you can (employees, orders, students, products, bookings, matches, tickets). Mode "query" unless the lesson is about changing data (then mode "script").`;
+      tasks.push(await draftProblem(`Practice for "${l.title}"`, brief, "that gives a student practice on one lesson"));
+    }
+    writeFileSync(file, JSON.stringify(tasks, null, 2) + "\n");
+  }
+}
+
+function practiceIndexMode() {
+  const dir = `${DIR}/generated/practice`;
+  const files = readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
+  const body = files.map((f) => `  ${q(f.replace(/\.json$/, ""))}: ${readFileSync(`${dir}/${f}`, "utf8").trim()},`).join("\n");
+  writeFileSync(`${DIR}/practice.ts`, `import type { SqlChallenge } from "../types";\n\n// Generated by scripts/author-sql.mts practice-index from ${dir}: three tasks per lesson (easy, medium, hard), each run on the SQL engine. The expected result is never stored.\nexport const lessonPractice: Record<string, SqlChallenge[]> = {\n${body}\n};\n`);
+  console.log(`wrote practice for ${files.length} lessons`);
 }
 
 function indexMode() {
@@ -162,4 +198,6 @@ const [mode, which = "all"] = process.argv.slice(2);
 if (mode === "lessons") await lessonsMode(which);
 else if (mode === "problems") await problemsMode(which);
 else if (mode === "index") indexMode();
-else throw new Error("usage: author:sql <lessons|problems|index> [moduleKey|all]");
+else if (mode === "practice") await practiceMode(which);
+else if (mode === "practice-index") practiceIndexMode();
+else throw new Error("usage: author:sql <lessons|problems|index|practice|practice-index> [moduleKey|all]");

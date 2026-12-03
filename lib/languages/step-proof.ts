@@ -4,6 +4,8 @@ import { loadExercises, loadProgress as loadExerciseProgress } from "@/lib/pract
 import { topicKeyFor } from "@/lib/practice/practice";
 import { allLessons, type Track, type TrackModule } from "./types";
 import type { ProgressMap } from "./progress";
+import { loadPracticePasses, practiceFor } from "./practice";
+import { practiceDone } from "./practice-rules";
 
 type Service = SupabaseClient;
 
@@ -79,6 +81,9 @@ export interface ChallengeLookup { hasChallenge: boolean; passed: boolean }
 
 /** Whether a lesson has a verified coding challenge, and whether the learner has passed one. Reads the exercise tables the lesson's practice already uses. */
 export async function challengeFor(service: Service, userId: string, trackKey: string, lessonKey: string): Promise<ChallengeLookup> {
+  // SQL and HTML lessons carry graded tasks written and proven ahead of time; they do not go through the exercise tables
+  const tasks = practiceFor(trackKey, lessonKey);
+  if (tasks.length > 0) return { hasChallenge: true, passed: practiceDone((await loadPracticePasses(service, userId, trackKey, lessonKey)).length, tasks.length) };
   const exercises = await loadExercises(service, topicKeyFor({ kind: "track", track: trackKey, lessonKey }));
   if (exercises.length === 0) return { hasChallenge: false, passed: false };
   const progress = await loadExerciseProgress(service, userId, exercises.map((e) => e.id));

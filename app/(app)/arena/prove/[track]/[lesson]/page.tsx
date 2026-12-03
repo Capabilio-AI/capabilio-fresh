@@ -11,6 +11,7 @@ import { loadExamLevels } from "@/lib/languages/year-exam";
 import { moduleStatuses } from "@/lib/languages/module-gate";
 import { loadModuleProofs } from "@/lib/languages/module-proof";
 import { loadProgress } from "@/lib/languages/progress";
+import { practiceFor } from "@/lib/languages/practice";
 import { challengeFor, finishStepIfReady, isStepOpen } from "@/lib/languages/step-proof";
 import { allLessons } from "@/lib/languages/types";
 import "@/components/skillstudio/learn/studio.css";
@@ -32,7 +33,8 @@ export default async function CourseProofPage({ params }: { params: Promise<{ tr
   if (moduleStatuses(track, proofs, await loadExamLevels(service, user.id, track.key))[track.modules.indexOf(unit)] === "locked" || !isStepOpen(unit, current.key, progress)) redirect(lessonHref);
 
   const challenge = await challengeFor(service, user.id, track.key, current.key);
-  if (!challenge.hasChallenge) redirect(lessonHref);
+  // lessons with graded practice tasks (SQL, HTML) are proven in the lesson itself, not on the Arena judge
+  if (!challenge.hasChallenge || practiceFor(track.key, current.key).length > 0) redirect(lessonHref);
   const step = await finishStepIfReady(service, user.id, track, current.key, challenge);
   const nextInModule = unit.lessons[unit.lessons.indexOf(current) + 1] ?? null;
   const onward = nextInModule
