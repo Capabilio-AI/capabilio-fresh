@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     }
 
     // fail fast, before the slow model call, when the migration has not been applied
-    const probe = await db.from("staff_lab_kits").select("id").limit(1);
+    const probe = await db.from("staff_lab_kits").select("id").order("id").limit(1);
     if (isMissingTable(probe.error)) return NextResponse.json({ error: NOT_SET_UP }, { status: 503 });
     if (await loadLabKit(service, exp.experimentId)) return {};
     const limited = await modelRateLimit(ctx.userId, "staff_lab_kit", 30);

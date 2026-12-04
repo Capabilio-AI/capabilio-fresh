@@ -34,7 +34,7 @@ export default async function OrgProjectsPage() {
         title="Projects"
         subtitle={scope ? `Post a project brief for ${scope}. Only ${scope} students see it, in Arena, and form groups of four themselves. Only your final grade becomes evidence on each member's Portfolio.` : "Post a project brief. Students form groups of four themselves, across departments unless you restrict it. Only your final grade becomes evidence on each member's Portfolio."}
       />
-      <ProjectTabs active="/org/projects" />
+      <ProjectTabs active="/org/projects" staff={ctx.kind === "staff"} />
       <p className="font-lp-body text-[13.5px] text-app-muted" aria-live="polite">
         <span className="font-bold text-app-charcoal">{open.length + needsGrading.length}</span> open {open.length + needsGrading.length === 1 ? "project" : "projects"}, <span className="font-bold text-app-charcoal">{needsGrading.length}</span> {needsGrading.length === 1 ? "group" : "groups"} waiting for a grade.
       </p>

@@ -51,7 +51,7 @@ export async function loadExperimentForStaff(service: Service, membershipId: str
   const { data: e } = await db.from("lab_experiments").select("id, text, course_id, sort_order").eq("id", experimentId).maybeSingle();
   const exp = e as { id: string; text: string; course_id: string; sort_order: number } | null;
   if (!exp) return null;
-  const { data: a } = await db.from("teaching_assignments").select("id").eq("membership_id", membershipId).eq("course_id", exp.course_id).eq("status", "active").limit(1);
+  const { data: a } = await db.from("teaching_assignments").select("id").eq("membership_id", membershipId).eq("course_id", exp.course_id).eq("status", "active").order("id").limit(1);
   if (!a || a.length === 0) return null;
   const meta = await loadCourseMeta(service, exp.course_id);
   return { experimentId: exp.id, text: exp.text, courseId: exp.course_id, courseTitle: meta?.title ?? "Lab", branch: meta?.branch ?? null, program: meta?.program ?? null, index: exp.sort_order + 1 };

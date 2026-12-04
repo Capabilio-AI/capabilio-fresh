@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     const db = untyped(service);
     const me = ctx.membershipId;
     const notFound = () => NextResponse.json({ error: "Not found." }, { status: 404 });
-    const probe = await db.from("staff_posts").select("id").limit(1);
+    const probe = await db.from("staff_posts").select("id").order("id").limit(1);
     if (isMissingTable(probe.error)) return NextResponse.json({ error: NOT_SET_UP }, { status: 503 });
     const member = async (id: string) => (await db.from("institution_memberships").select("id, user_id, institution_id, role, status, branch").eq("id", id).maybeSingle()).data as { id: string; user_id: string; institution_id: string; role: string; status: string; branch: string | null } | null;
     const postHere = async (id: string) => {

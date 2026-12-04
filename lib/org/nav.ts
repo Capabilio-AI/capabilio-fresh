@@ -36,7 +36,7 @@ const GROUPS: { label: string; items: Candidate[] }[] = [
   {
     label: "Visibility",
     items: [
-      { label: "Home", href: "/org", needs: null, hideForRoles: FACULTY_ONLY },
+      { label: "Dashboard", href: "/org", needs: null, hideForRoles: FACULTY_ONLY },
       { label: "Pulse", href: "/org/pulse", needs: null, onlyRoles: STAFF_ROLES },
       { label: "College page", href: "/org/college", needs: null, hideForRoles: STAFF_ROLES },
     ],

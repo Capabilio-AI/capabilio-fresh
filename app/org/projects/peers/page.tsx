@@ -39,7 +39,7 @@ export default async function StaffPeersPage() {
   return (
     <>
       <PageHeader title="Peer mentoring" subtitle="Learn from a colleague. Only you and the person you ask can see a request." />
-      <ProjectTabs active="/org/projects/peers" />
+      <ProjectTabs active="/org/projects/peers" staff />
       {!available ? <EmptyState title="Not switched on yet" body={NOT_SET_UP} /> : (
         <div className="space-y-4">
           {requests.length > 0 && (
