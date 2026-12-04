@@ -15,6 +15,7 @@ import { CourseShelf } from "@/components/skillstudio/learn/CourseShelf";
 import { UpNextList } from "@/components/skillstudio/learn/UpNextList";
 import { Unavailable } from "@/components/skillstudio/learn/Unavailable";
 import { RoleWelcome } from "@/components/skillstudio/RoleWelcome";
+import { ProfileRuleNote } from "@/components/skillstudio/ProfileRuleNote";
 import "@/components/skillstudio/learn/studio.css";
 
 export const metadata: Metadata = { title: "SkillStudio — Capabilio AI" };
@@ -63,6 +64,7 @@ export default async function SkillStudioPage({ searchParams }: { searchParams: 
       {welcome && <RoleWelcome role={view.careerName} />}
       <div className="flex flex-col gap-6 pt-6">
         <LiveRefresh />
+        <ProfileRuleNote where="skillstudio" />
         {sp.locked && blocker && <p role="status" className="rounded-2xl border border-[var(--m-ink)] bg-white px-5 py-3 text-[14.5px] font-bold text-[var(--m-ink)]">That course is locked. Prove {blocker.title} first, then it opens.</p>}
         <ResumeBand pick={pick} careerName={view.careerName} summary={summary} />
         <CourseShelf modules={ordered} careerName={view.careerName} gates={Object.fromEntries(gates)} />

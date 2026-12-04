@@ -8,6 +8,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { getCareerIntent } from "@/lib/careers/intent";
 import { loadStreamGate } from "@/lib/arena-challenges/stream-gate";
 import { STREAM_FIRST_YEAR } from "@/lib/career/term";
+import { ProfileRuleNote } from "@/components/skillstudio/ProfileRuleNote";
 import { ArenaSubNav } from "@/components/arena/ArenaSubNav";
 import { AreaHero } from "@/components/metro/AreaHero";
 
@@ -33,6 +34,8 @@ export default async function ArenaChallengesPage() {
   return (
     <div>
       <AreaHero tone="dark" title="Arena" intro={isStudent ? "Two separate tracks — pick one. Each has its own leaderboard, streak, and history." : "Real work tickets for your target role. Finish one to earn ELO and add proof to your portfolio."} nav={<ArenaSubNav />} />
+
+      <div className="pt-5"><ProfileRuleNote where="arena" /></div>
 
       <div className={`grid grid-cols-1 gap-6 pt-5 ${isStudent ? "lg:grid-cols-2" : "mx-auto max-w-2xl"}`}>
         {isStudent && <TrackCard
