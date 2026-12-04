@@ -1,11 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, Swords } from "lucide-react";
 import { JOB_READY_AT, MILESTONES, type Overview, type OverviewSkill } from "@/lib/dashboard/overview";
-import type { PathStation } from "@/lib/dashboard/path-line";
-import type { MatrixRow } from "@/lib/capability/matrix";
+import type { ReactNode } from "react";
 import { Panel } from "@/components/dashboard/transit/Panel";
-import { LearningLine } from "@/components/dashboard/transit/LearningLine";
-import { ArenaPlatform } from "@/components/dashboard/transit/ArenaPlatform";
 
 /** One skill as a route: the fill is the score, the black mark is what the role asks for. */
 function SkillTrack({ skill, color }: { skill: OverviewSkill; color: string }) {
@@ -44,7 +41,7 @@ function ReadyLine({ o }: { o: Overview }) {
   );
 }
 
-export function OverviewHub({ o, stations, arena, vaultCount }: { o: Overview; stations: PathStation[]; arena: MatrixRow[]; vaultCount: number }) {
+export function OverviewHub({ o, path, arena, vaultCount }: { o: Overview; path: ReactNode; arena: ReactNode; vaultCount: number }) {
   return (
     <div className="flex flex-col gap-5">
       <section aria-labelledby="next" className="flex flex-col gap-4 rounded-3xl bg-[var(--m-accent-soft)] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
@@ -59,7 +56,7 @@ export function OverviewHub({ o, stations, arena, vaultCount }: { o: Overview; s
         </div>
       </section>
 
-      <LearningLine stations={stations} />
+      {path}
       <ReadyLine o={o} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
@@ -70,7 +67,7 @@ export function OverviewHub({ o, stations, arena, vaultCount }: { o: Overview; s
           {o.lagging.length ? <ul className="mt-5 flex flex-col gap-4">{o.lagging.map((s) => <SkillTrack key={s.name} skill={s} color="#c2410c" />)}</ul> : <p className="mt-4 text-[13.5px] text-[var(--m-muted)]">No measured skill is below its target. Measure more skills to see what to improve.</p>}
           <Link href="/dashboard/skills?view=gaps" className="mt-auto inline-flex items-center gap-1 pt-4 text-[13px] font-bold text-[var(--m-ink)] hover:underline">Full gap analysis <ArrowRight size={14} aria-hidden /></Link>
         </Panel>
-        <ArenaPlatform rows={arena} />
+        {arena}
       </div>
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="At a glance">

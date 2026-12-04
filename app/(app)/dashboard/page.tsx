@@ -1,4 +1,8 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { timed } from "@/lib/timing";
+import { LearningLine } from "@/components/dashboard/transit/LearningLine";
+import { ArenaPlatform } from "@/components/dashboard/transit/ArenaPlatform";
 import Link from "next/link";
 import { LiveRefresh } from "@/components/live/LiveRefresh";
 import type { Metadata } from "next";
@@ -54,6 +58,17 @@ async function avatarOf(service: ReturnType<typeof createServiceClient>, userId:
   return data?.avatar_url ?? null;
 }
 
+// The two slowest panels load after the rest of the page. A problem with either must never take the dashboard down.
+async function PathPanel({ userId }: { userId: string }) {
+  const roadmap = await timed("dashboard.path", getRoadmapGraph(createServiceClient(), userId, "primary")).catch(() => null);
+  return <LearningLine stations={roadmap?.ok ? buildPathLine(roadmap.graph.nodes) : []} />;
+}
+async function ArenaPanel({ userId }: { userId: string }) {
+  const profile = await timed("dashboard.arena", loadArenaProfile(createServiceClient(), userId)).catch(() => null);
+  return <ArenaPlatform rows={profile?.rows ?? []} />;
+}
+const PanelSkeleton = () => <div role="status" aria-label="Loading" className="min-h-48 animate-pulse rounded-3xl bg-white motion-reduce:animate-none" />;
+
 export default async function DashboardPage() {
   const { supabase, user } = await requireAuthedUser();
 
@@ -106,7 +121,7 @@ export default async function DashboardPage() {
   let careerProfile: Awaited<ReturnType<typeof getCareerProfile>>;
   let crtDue: CrtDue | null;
   try {
-    const [dashboardData, skillRows, matches, vault, interest, { data: profile }, roll, dir, career, crt] = await Promise.all([
+    const [dashboardData, skillRows, matches, vault, interest, { data: profile }, roll, dir, career, crt] = await timed("dashboard.first", Promise.all([
       getDashboardData(supabase, user.id, { lenient: true }),
       getSkills(supabase, user.id),
       matchCareersForStudent(supabase, user.id),
@@ -117,7 +132,7 @@ export default async function DashboardPage() {
       getStudentDirection(service, user.id),
       getCareerProfile(service as unknown as Db, user.id),
       loadCrtDue(service, user.id).catch(() => null),
-    ]);
+    ]));
     crtDue = crt;
     rollNotice = roll;
     direction = dir;
@@ -137,24 +152,19 @@ export default async function DashboardPage() {
 
   const overview = buildOverview(careerProfile);
   // "Change role" is offered only while the student has changes left; null means role changes are not set up yet, so nothing is offered.
-  const [changeState, { data: roleIds }] = await Promise.all([
+  const [changeState, { data: roleIds }, planBAsk, chosenRole, avatarUrl] = await timed("dashboard.second", Promise.all([
     roleChangeState(service, user.id),
     service.from("student_career_intent").select("primary_career_id, secondary_career_id").eq("student_id", user.id).maybeSingle(),
-  ]);
-  // Plan B is asked from 3rd year onward, and never again once a real choice is saved.
-  const planBAsk = direction?.planBOpen ? await getCareerIntent(service, user.id) : null;
+    // Plan B is asked from 3rd year onward, and never again once a real choice is saved.
+    direction?.planBOpen ? getCareerIntent(service, user.id) : null,
+    chosenRoleName(service, user.id),
+    avatarOf(service, user.id),
+  ]));
   const askPlanB = planBAsk && !planBAsk.intent.planBKind ? planBAsk : null;
   // Direction and next action are about the role the student chose, never another role that happens to score highest: with no skill data every role scores the same.
-  const chosenRole = await chosenRoleName(service, user.id);
   const topMatch = chosenRole ? careerMatches.find((m) => normalizeRole(m.careerRole) === normalizeRole(chosenRole)) ?? null : null;
   const nextAction = computeNextAction(topMatch);
   const showCareerDirectionIntro = !hasSeenIntro && topMatch !== null && Boolean(statedInterest);
-  // The path and Arena panels are extras: a problem loading either must never take the dashboard down.
-  const [avatarUrl, roadmap, arenaProfile] = await Promise.all([
-    avatarOf(service, user.id),
-    overview ? getRoadmapGraph(service, user.id, "primary").catch(() => null) : null,
-    overview ? loadArenaProfile(service, user.id).catch(() => null) : null,
-  ]);
 
   return (
     <div>
@@ -212,7 +222,12 @@ export default async function DashboardPage() {
 
       <div className="flex flex-col gap-5 pt-6">
         {overview ? (
-          <OverviewHub o={overview} stations={roadmap?.ok ? buildPathLine(roadmap.graph.nodes) : []} arena={arenaProfile?.rows ?? []} vaultCount={vaultItems.length} />
+          <OverviewHub
+            o={overview}
+            path={<Suspense fallback={<PanelSkeleton />}><PathPanel userId={user.id} /></Suspense>}
+            arena={<Suspense fallback={<PanelSkeleton />}><ArenaPanel userId={user.id} /></Suspense>}
+            vaultCount={vaultItems.length}
+          />
         ) : (
           <>
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.1fr_1fr]">

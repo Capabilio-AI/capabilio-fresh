@@ -31,10 +31,15 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const { stage, planId } = stageState;
   // Details given at sign-up are restored before the viewer is read, so the college and stream are never asked for again.
   if (stage === "student") await ensureStudentMembership(service, user.id).catch(() => false);
-  const viewer = await getViewerSummary(supabase, user.id);
-  // The year that decides what is open is read the way the page guards read it (service client), so a nav item is never shown that its page then refuses.
-  const isAdmin = await isPlatformAdmin(service, user.id).catch(() => false);
-  const year = stage === "student" ? ((await getStudentDirection(service, user.id))?.academicYear?.year ?? null) : null;
+  // Independent reads run together: this layout is in front of every page.
+  const [viewer, isAdmin, year, alerts] = await Promise.all([
+    getViewerSummary(supabase, user.id),
+    isPlatformAdmin(service, user.id).catch(() => false),
+    // read the way the page guards read it (service client), so a nav item is never shown that its page then refuses
+    stage === "student" ? getStudentDirection(service, user.id).then((d) => d?.academicYear?.year ?? null) : null,
+    // a professional's unread alerts, for the bell; zero for everyone else
+    stage === "professional" ? unreadAlerts(user.id) : 0,
+  ]);
   // Year and goal prompts are about study years, so only a current student is asked them.
   const direction = stage === "student" ? viewer.direction : null;
 
@@ -53,9 +58,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       {banner}
     </>
   );
-
-  // A professional's unread alerts, for the bell. Zero for everyone else.
-  const alerts = stage === "professional" ? await unreadAlerts(user.id) : 0;
 
   // A recently graduated user chooses a plan first; nothing else in the app shows until they have.
   const needsPlan = stage === "graduate" && !planId;
