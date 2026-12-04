@@ -10,7 +10,10 @@ import { computeNextAction } from "@/lib/dashboard/next-action";
 import { getStatedCareerInterest } from "@/lib/career/interest-statement";
 import { explainRecommendation } from "@/lib/career/explain-recommendation";
 import { CareerDirectionExplainerModal } from "@/components/dashboard/CareerDirectionExplainerModal";
-import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { ProfilePass } from "@/components/dashboard/transit/ProfilePass";
+import { buildPathLine } from "@/lib/dashboard/path-line";
+import { getRoadmapGraph } from "@/lib/roadmap-visual/service";
+import { loadArenaProfile } from "@/lib/arena/profile";
 import { DashboardSubNav } from "@/components/dashboard/DashboardSubNav";
 import { CareerDirectionCard } from "@/components/dashboard/CareerDirectionCard";
 import { YourPathCard } from "@/components/dashboard/YourPathCard";
@@ -46,6 +49,11 @@ export const metadata: Metadata = {
   description: "Your career direction, capability, and next best action.",
 };
 
+async function avatarOf(service: ReturnType<typeof createServiceClient>, userId: string): Promise<string | null> {
+  const { data } = await service.from("profiles").select("avatar_url").eq("id", userId).maybeSingle();
+  return data?.avatar_url ?? null;
+}
+
 export default async function DashboardPage() {
   const { supabase, user } = await requireAuthedUser();
 
@@ -77,7 +85,7 @@ export default async function DashboardPage() {
     return (
       <div>
         <LiveRefresh />
-        <DashboardHeader data={plain} hideScore />
+        <ProfilePass data={plain} avatarUrl={await avatarOf(service, user.id)} roleName={null} overview={null} />
         <DashboardSubNav />
         <div className="flex flex-col gap-5 pt-6">
           <YourPathCard phase={phase} />
@@ -141,6 +149,12 @@ export default async function DashboardPage() {
   const topMatch = chosenRole ? careerMatches.find((m) => normalizeRole(m.careerRole) === normalizeRole(chosenRole)) ?? null : null;
   const nextAction = computeNextAction(topMatch);
   const showCareerDirectionIntro = !hasSeenIntro && topMatch !== null && Boolean(statedInterest);
+  // The path and Arena panels are extras: a problem loading either must never take the dashboard down.
+  const [avatarUrl, roadmap, arenaProfile] = await Promise.all([
+    avatarOf(service, user.id),
+    overview ? getRoadmapGraph(service, user.id, "primary").catch(() => null) : null,
+    overview ? loadArenaProfile(service, user.id).catch(() => null) : null,
+  ]);
 
   return (
     <div>
@@ -153,7 +167,7 @@ export default async function DashboardPage() {
           explanation={explainRecommendation(topMatch, statedInterest)}
         />
       )}
-      <DashboardHeader data={data} hideScore={Boolean(overview)} />
+      <ProfilePass data={data} avatarUrl={avatarUrl} roleName={chosenRole} overview={overview} />
       {rollNotice && <div className="pb-2"><RollNumberBanner notice={rollNotice} /></div>}
       {crtDue && <CrtDueCard due={crtDue} />}
       {planBAsk?.intent.planBSwitchPending && planBAsk.intent.secondary && (
@@ -198,7 +212,7 @@ export default async function DashboardPage() {
 
       <div className="flex flex-col gap-5 pt-6">
         {overview ? (
-          <OverviewHub o={overview} vaultCount={vaultItems.length} yearLabel={data.yearLabel} />
+          <OverviewHub o={overview} stations={roadmap?.ok ? buildPathLine(roadmap.graph.nodes) : []} arena={arenaProfile?.rows ?? []} vaultCount={vaultItems.length} />
         ) : (
           <>
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.1fr_1fr]">

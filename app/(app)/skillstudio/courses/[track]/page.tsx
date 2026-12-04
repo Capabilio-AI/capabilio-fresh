@@ -12,6 +12,7 @@ import { LevelRail } from "@/components/languages/LevelRail";
 import { levelRows } from "@/lib/languages/levels";
 import { loadExamLevels } from "@/lib/languages/year-exam";
 import { isProven, moduleStatuses, needsProblem } from "@/lib/languages/module-gate";
+import { ProfileRuleNote } from "@/components/skillstudio/ProfileRuleNote";
 import "@/components/skillstudio/learn/studio.css";
 
 export const metadata: Metadata = { title: "Language track | SkillStudio | Capabilio AI" };
@@ -44,6 +45,8 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
           </Link>
         )}
       </header>
+
+      <div className="mt-6"><ProfileRuleNote where="skillstudio" /></div>
 
       <LevelRail trackKey={track.key} courseTitle={track.title} rows={levelRows(track, (m) => isProven(track, m, proofs[m.key]), examLevels)} />
 

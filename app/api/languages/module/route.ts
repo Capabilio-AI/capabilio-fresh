@@ -30,8 +30,8 @@ async function context(userId: string, trackKey: string, moduleKey: string): Pro
   const m = track?.modules.find((x) => x.key === moduleKey);
   if (!track || !m) return { error: NextResponse.json({ error: "That module does not exist." }, { status: 404 }) };
   const service = createServiceClient();
-  const [proofs, done] = await Promise.all([loadModuleProofs(service, userId, track.key), loadProgress(service, userId, track.key)]);
-  const status = moduleStatuses(track, proofs, await loadExamLevels(service, userId, track.key))[track.modules.indexOf(m)];
+  const [proofs, done, examLevels] = await Promise.all([loadModuleProofs(service, userId, track.key), loadProgress(service, userId, track.key), loadExamLevels(service, userId, track.key)]);
+  const status = moduleStatuses(track, proofs, examLevels)[track.modules.indexOf(m)];
   if (status === "locked") return { error: NextResponse.json({ error: "Prove the module before this one first." }, { status: 403 }) };
   const left = unfinishedLessons(m, done);
   if (left.length > 0) return { error: NextResponse.json({ error: "Finish every lesson of this module first.", unfinished: left }, { status: 409 }) };

@@ -7,6 +7,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { getRoleTaskAvailability, type RoleTaskAvailability } from "@/lib/arena-workstations/availability";
 import { SkillMatrix } from "@/components/arena/SkillMatrix";
 import { RoleBuildingBanner } from "@/components/arena/RoleBuildingBanner";
+import { ProfileRuleNote } from "@/components/skillstudio/ProfileRuleNote";
 import { ArenaSubNav } from "@/components/arena/ArenaSubNav";
 import { AreaHero, HeroStat } from "@/components/metro/AreaHero";
 import { LiveRefresh } from "@/components/live/LiveRefresh";
@@ -48,6 +49,8 @@ export default async function ArenaHubPage() {
       />
 
       {tasks.state === "building" && <RoleBuildingBanner careerName={tasks.careerName} />}
+
+      <ProfileRuleNote where="arena" />
 
       <ProveYourCourses items={courseProofs} />
 

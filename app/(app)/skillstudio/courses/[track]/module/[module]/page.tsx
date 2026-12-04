@@ -7,9 +7,11 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { SkillStudioSubNav } from "@/components/skillstudio/SkillStudioSubNav";
 import { ModuleTest } from "@/components/languages/ModuleTest";
 import { findTrack } from "@/lib/languages";
+import { loadProgress } from "@/lib/languages/progress";
+import { ProfileRuleNote } from "@/components/skillstudio/ProfileRuleNote";
 import { loadModuleProofs } from "@/lib/languages/module-proof";
 import { loadExamLevels } from "@/lib/languages/year-exam";
-import { moduleStatuses } from "@/lib/languages/module-gate";
+import { moduleStatuses, unfinishedLessons } from "@/lib/languages/module-gate";
 import "@/components/skillstudio/learn/studio.css";
 
 export const metadata: Metadata = { title: "Module test | SkillStudio | Capabilio AI" };
@@ -23,9 +25,11 @@ export default async function ModuleTestPage({ params }: { params: Promise<{ tra
   const m = track.modules[index];
   const { user } = await requireAuthedUser();
   const service = createServiceClient();
-  const proofs = await loadModuleProofs(service, user.id, track.key);
-  if (moduleStatuses(track, proofs, await loadExamLevels(service, user.id, track.key))[index] === "locked") redirect(`/skillstudio/courses/${track.key}?locked=${m.key}`);
+  const [proofs, examLevels, done] = await Promise.all([loadModuleProofs(service, user.id, track.key), loadExamLevels(service, user.id, track.key), loadProgress(service, user.id, track.key)]);
+  if (moduleStatuses(track, proofs, examLevels)[index] === "locked") redirect(`/skillstudio/courses/${track.key}?locked=${m.key}`);
   const nextModule = track.modules[index + 1];
+  // the test API refuses until every lesson is finished; say so here instead of leaving the test stuck on "loading"
+  const left = m.lessons.filter((l) => unfinishedLessons(m, done).includes(l.key));
   return (
     <div className="ss-studio">
       <SkillStudioSubNav />
@@ -38,7 +42,18 @@ export default async function ModuleTestPage({ params }: { params: Promise<{ tra
           <h1 className="mt-1 font-lp-display text-[32px] font-bold leading-[1.06] tracking-tight text-[var(--m-ink)] sm:text-[40px]">Prove: {m.title}</h1>
           <p className="mt-2 max-w-[62ch] text-[15.5px] leading-relaxed text-[var(--m-muted)]">Pass the assessment{m.challenge ? " and solve the problem" : ""} to prove this module{nextModule ? " and open the next one" : ""}.</p>
         </header>
+        <div className="mb-5"><ProfileRuleNote where="skillstudio" /></div>
+        {left.length > 0 ? (
+          <section role="status" className="rounded-2xl border border-[var(--m-rule)] bg-white p-5">
+            <h2 className="font-lp-display text-[22px] font-bold text-[var(--m-ink)]">Finish these lessons first</h2>
+            <p className="mt-1 text-[14.5px] text-[var(--m-muted)]">The module test opens after every lesson in this module is done. {left.length} left:</p>
+            <ul className="mt-3 flex flex-col divide-y divide-[var(--m-rule)]">
+              {left.map((l) => <li key={l.key}><Link href={`/skillstudio/courses/${track.key}/${l.key}`} className="block py-2.5 text-[15px] font-bold text-[var(--m-ink)] underline">{l.title}</Link></li>)}
+            </ul>
+          </section>
+        ) : (
         <ModuleTest track={track.key} module={m.key} nextHref={nextModule ? `/skillstudio/courses/${track.key}/${nextModule.lessons[0].key}` : `/skillstudio/courses/${track.key}`} nextLabel={nextModule ? `Start: ${nextModule.title}` : "Back to the course"} finalModule={nextModule ? undefined : { courseTitle: track.title }} />
+        )}
       </div>
     </div>
   );

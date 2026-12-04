@@ -10,6 +10,7 @@ import { loadProvenTiers } from "@/lib/languages/tier-proof";
 import { AreaHero } from "@/components/metro/AreaHero";
 import { SkillStudioSubNav } from "@/components/skillstudio/SkillStudioSubNav";
 import { LearnSearch } from "@/components/courses/LearnSearch";
+import { ProfileRuleNote } from "@/components/skillstudio/ProfileRuleNote";
 import "@/components/skillstudio/learn/studio.css";
 
 export const metadata: Metadata = { title: "Courses | SkillStudio | Capabilio AI" };
@@ -38,6 +39,7 @@ export default async function CoursesPage() {
     <div className="ss-studio">
       <AreaHero tone="tint" title="Courses" intro="Learn one small step at a time. Pass a short test to open the next step." nav={<SkillStudioSubNav />} />
       <div className="flex flex-col gap-6 pb-12 pt-6">
+        <ProfileRuleNote where="skillstudio" />
         <LearnSearch />
         <ul className="grid gap-4 lg:grid-cols-3">
           {doors.map(({ href, Icon, title, line, cta }) => (
