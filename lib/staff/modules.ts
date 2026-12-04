@@ -40,7 +40,7 @@ export async function loadUnitForStaff(service: Service, membershipId: string, u
   const { data: u } = await db.from("course_units").select("id, unit_no, title, course_id").eq("id", unitId).maybeSingle();
   const unit = u as { id: string; unit_no: number; title: string; course_id: string } | null;
   if (!unit) return null;
-  const { data: a } = await db.from("teaching_assignments").select("id").eq("membership_id", membershipId).eq("course_id", unit.course_id).eq("status", "active").limit(1);
+  const { data: a } = await db.from("teaching_assignments").select("id").eq("membership_id", membershipId).eq("course_id", unit.course_id).eq("status", "active").order("id").limit(1);
   if (!a || a.length === 0) return null;
   const [meta, { data: topics }] = await Promise.all([loadCourseMeta(service, unit.course_id), db.from("unit_topics").select("text").eq("unit_id", unit.id).order("sort_order")]);
   const topicList = ((topics ?? []) as { text: string }[]).map((t) => t.text);

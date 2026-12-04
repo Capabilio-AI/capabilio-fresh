@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const [order, passed] = await Promise.all([orderedUnitIds(service, unit.courseId), loadPassedUnits(service, ctx.membershipId, unit.courseId)]);
     if (!isUnlocked(order, passed, unit.unitId)) return NextResponse.json({ error: "Pass the module before this one first. Modules open in order." }, { status: 409 });
     // fail fast, before the slow model call, when the migration has not been applied
-    const probe = await untyped(service).from("staff_unit_modules").select("id").limit(1);
+    const probe = await untyped(service).from("staff_unit_modules").select("id").order("id").limit(1);
     if (isMissingTable(probe.error)) return NextResponse.json({ error: NOT_SET_UP }, { status: 503 });
 
     const existing = await loadModule(service, unit.unitId);

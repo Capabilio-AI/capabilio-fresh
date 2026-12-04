@@ -14,7 +14,7 @@ const Body = z.discriminatedUnion("action", [
 
 export async function POST(request: Request) {
   return staffRoute(request, Body, async ({ ctx, service }, body) => {
-    const probe = await untyped(service).from("staff_module_attempts").select("id").limit(1);
+    const probe = await untyped(service).from("staff_module_attempts").select("id").order("id").limit(1);
     if (isMissingTable(probe.error)) return NextResponse.json({ error: NOT_SET_UP }, { status: 503 });
     if (body.action === "start") {
       const limited = await modelRateLimit(ctx.userId, "staff_module_assessment", 30);

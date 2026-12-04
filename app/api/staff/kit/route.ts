@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     }
 
     // fail fast, before the slow model call, when the migration has not been applied
-    const probe = await untyped(service).from("staff_topic_kits").select("id").limit(1);
+    const probe = await untyped(service).from("staff_topic_kits").select("id").order("id").limit(1);
     if (isMissingTable(probe.error)) return NextResponse.json({ error: NOT_SET_UP }, { status: 503 });
 
     const existing = await loadKit(service, topic.topicId);

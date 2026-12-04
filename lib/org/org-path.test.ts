@@ -87,9 +87,9 @@ describe("role mapping and permission sets", () => {
   });
   it("nav only offers pages the member's permissions allow", () => {
     const labels = (role: string, custom: string[] | null = null) => orgNavFor(effectivePermissions(role, custom)).map((n) => n.label);
-    expect(labels("tpo")).toEqual(["Home", "College page", "Companies", "Career intent", "Insights", "Outcomes", "Team chat"]);
+    expect(labels("tpo")).toEqual(["Dashboard", "College page", "Companies", "Career intent", "Insights", "Outcomes", "Team chat"]);
     expect(labels("faculty")).not.toContain("Career intent");
-    expect(labels("faculty")).toEqual(["Home", "College page", "Students", "Materials", "Projects", "Student progress", "Team chat"]);
+    expect(labels("faculty")).toEqual(["Dashboard", "College page", "Students", "Materials", "Projects", "Student progress", "Team chat"]);
     // Company visits and Integrity are tabs under Companies and Outcomes, so the header stays short for anyone who can open those
     expect(labels("principal")).not.toContain("Company visits");
     expect(labels("principal")).not.toContain("Student progress");
@@ -98,8 +98,8 @@ describe("role mapping and permission sets", () => {
     expect(labels("principal")).toContain("Team & access");
     expect(labels("principal")).toContain("Curriculum");
     expect(labels("faculty")).not.toContain("Team & access");
-    expect(labels("faculty", ["curriculum"])).toEqual(["Home", "College page", "Curriculum"]);
-    expect(orgNavFor(new Set())).toEqual([{ label: "Home", href: "/org" }, { label: "College page", href: "/org/college" }]);
+    expect(labels("faculty", ["curriculum"])).toEqual(["Dashboard", "College page", "Curriculum"]);
+    expect(orgNavFor(new Set())).toEqual([{ label: "Dashboard", href: "/org" }, { label: "College page", href: "/org/college" }]);
   });
 });
 

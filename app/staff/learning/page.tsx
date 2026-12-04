@@ -22,7 +22,7 @@ const lastDays = (n: number) => Array.from({ length: n }, (_, i) => dayInIndia(n
 export default async function StaffLearningPage() {
   const { ctx, service } = await orgPageContext();
   const tracks = tracksFor(ctx.branch);
-  const [passed, settings, record, probe] = await Promise.all([loadPassedTrackModules(service, ctx.membershipId), loadSettings(service, ctx.institutionId), loadLearningRecord(service, ctx.membershipId), untyped(service).from("staff_track_attempts").select("id").limit(1)]);
+  const [passed, settings, record, probe] = await Promise.all([loadPassedTrackModules(service, ctx.membershipId), loadSettings(service, ctx.institutionId), loadLearningRecord(service, ctx.membershipId), untyped(service).from("staff_track_attempts").select("id").order("id").limit(1)]);
   const suggested = suggestTrack(tracks, passed);
   const next = suggested?.modules.find((m) => !passed.has(m.key));
   const nextLine = Math.max(0, tracks.findIndex((t) => t.key === suggested?.key));

@@ -21,7 +21,7 @@ export default async function StaffSharingPage() {
   return (
     <>
       <PageHeader title="Knowledge sharing" subtitle="Share notes you teach from, and run short sessions for colleagues." />
-      <ProjectTabs active="/org/projects/sharing" />
+      <ProjectTabs active="/org/projects/sharing" staff={ctx.kind === "staff"} />
       {!available ? <EmptyState title="Not switched on yet" body={NOT_SET_UP} /> : (
         <div className="space-y-4">
           {ctx.kind === "staff" && <NewPost kinds={["note", "session"]} />}

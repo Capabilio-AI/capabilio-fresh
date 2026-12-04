@@ -19,7 +19,7 @@ export default async function StaffIdeasPage() {
   return (
     <>
       <PageHeader title="Ideas and innovations" subtitle="Projects, research and new ideas by your college's staff. Share yours, or say you are interested in a colleague's and work on it together." />
-      <ProjectTabs active="/org/projects/ideas" />
+      <ProjectTabs active="/org/projects/ideas" staff={ctx.kind === "staff"} />
       {!available ? <EmptyState title="Not switched on yet" body={NOT_SET_UP} /> : (
         <div className="space-y-4">
           {ctx.kind === "staff" && <NewPost kinds={["idea"]} />}
