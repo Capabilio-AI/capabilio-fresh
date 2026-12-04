@@ -9,6 +9,7 @@ import { GroupTitle, Meter } from "@/components/org/widgets";
 import { ActionButton } from "@/components/org/ActionButton";
 import { RejectWithReason } from "@/components/org/RejectWithReason";
 import { loadMentorInbox } from "@/lib/org/mentorship";
+import { ProjectTabs } from "@/components/staff/ProjectTabs";
 
 export const metadata: Metadata = { title: "Projects — Capabilio AI" };
 
@@ -33,6 +34,10 @@ export default async function OrgProjectsPage() {
         title="Projects"
         subtitle={scope ? `Post a project brief for ${scope}. Only ${scope} students see it, in Arena, and form groups of four themselves. Only your final grade becomes evidence on each member's Portfolio.` : "Post a project brief. Students form groups of four themselves, across departments unless you restrict it. Only your final grade becomes evidence on each member's Portfolio."}
       />
+      <ProjectTabs active="/org/projects" />
+      <p className="font-lp-body text-[13.5px] text-app-muted" aria-live="polite">
+        <span className="font-bold text-app-charcoal">{open.length + needsGrading.length}</span> open {open.length + needsGrading.length === 1 ? "project" : "projects"}, <span className="font-bold text-app-charcoal">{needsGrading.length}</span> {needsGrading.length === 1 ? "group" : "groups"} waiting for a grade.
+      </p>
       {(inbox.pending.length > 0 || inbox.mentoring.length > 0) && (
         <section aria-label="Mentoring" className="flex flex-col gap-4">
           {inbox.pending.length > 0 && (

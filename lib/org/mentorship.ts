@@ -16,7 +16,12 @@ const MENTOR_ROLES = ["faculty", "hod"];
 /** Faculty and HoDs of a college a group may ask, with their names. The group's own members are never offered. */
 export async function loadMentorOptions(service: Service, institutionId: string, excludeUserIds: string[]): Promise<MentorOption[]> {
   const { data } = await untyped(service).from("institution_memberships").select("id, user_id, role, branch").eq("institution_id", institutionId).eq("status", "active").in("role", MENTOR_ROLES);
-  const rows = ((data ?? []) as { id: string; user_id: string; role: string; branch: string | null }[]).filter((r) => !excludeUserIds.includes(r.user_id));
+  const candidates = ((data ?? []) as { id: string; user_id: string; role: string; branch: string | null }[]).filter((r) => !excludeUserIds.includes(r.user_id));
+  // faculty are offered only once their Head of Department approved their mentor application; a HOD needs no approval.
+  // Until the applications table exists (migration not applied) nobody is filtered out, so the page keeps working as before.
+  const { data: apps, error: appsError } = await untyped(service).from("staff_mentor_applications").select("membership_id").eq("status", "approved").in("membership_id", candidates.map((c) => c.id));
+  const approved = new Set(((apps ?? []) as { membership_id: string }[]).map((a) => a.membership_id));
+  const rows = appsError ? candidates : candidates.filter((c) => c.role === "hod" || approved.has(c.id));
   const names = await nameMap(service, rows.map((r) => r.user_id));
   return rows.map((r) => ({ membershipId: r.id, name: names.get(r.user_id) ?? "Staff", role: r.role, branch: r.branch })).sort((a, b) => a.name.localeCompare(b.name));
 }

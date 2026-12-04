@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Check, ChevronRight } from "lucide-react";
 import { orgPageContext } from "@/lib/org/page";
 import { loadHome } from "@/lib/org/home";
+import { HodDashboard } from "@/components/org/HodDashboard";
 import { buildSetupChecklist } from "@/lib/org/setup";
 import { untyped } from "@/lib/org/db";
 import { loadJoiningTrend } from "@/lib/org/joining";
@@ -32,6 +34,12 @@ function Wrapper({ href, className, children }: { href: string | null; className
 
 export default async function OrgHomePage() {
   const { ctx, service } = await orgPageContext();
+  // plain faculty have no use for the college Home: their subjects, students and projects each have their own page
+  if (ctx.role === "faculty") redirect("/staff");
+  if (ctx.role === "hod") {
+    const { data: me } = await service.from("profiles").select("full_name").eq("id", ctx.userId).maybeSingle();
+    return <HodDashboard ctx={ctx} service={service} name={me?.full_name ?? null} />;
+  }
   const db = untyped(service);
   const [home, joining, profileRes, postsRes, matsRes, projRes, driveRes, nameRes] = await Promise.all([
     loadHome(service, ctx),
@@ -47,7 +55,8 @@ export default async function OrgHomePage() {
   const canManage = ctx.permissions.has("classroom");
   const runsPlacements = ctx.permissions.has("placements");
   const profile = (profileRes.data as { is_public: boolean; bio: string | null; website_url: string | null } | null) ?? null;
-  const firstName = nameRes.data?.full_name?.trim().split(/\s+/)[0];
+  // "Dr. Kavita Menon" must greet Kavita, not "Dr."
+  const firstName = nameRes.data?.full_name?.trim().replace(/^((dr|prof|mr|mrs|ms|shri|smt)\.?\s+)+/i, "").split(/\s+/)[0];
 
   const steps = buildSetupChecklist({
     profilePublic: Boolean(profile?.is_public),

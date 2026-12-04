@@ -11,5 +11,5 @@ export const companyTabs = (): SectionTab[] => [
 export const outcomeTabs = (canSeeOutcomes: boolean, canSeeIntegrity: boolean): SectionTab[] => [
   { label: "Placements", href: "/org/outcomes", show: canSeeOutcomes },
   { label: "CRT", href: "/org/outcomes?tab=crt", show: canSeeOutcomes },
-  { label: "Integrity", href: "/org/integrity", show: canSeeIntegrity },
+  { label: "Student progress", href: "/org/integrity", show: canSeeIntegrity },
 ];

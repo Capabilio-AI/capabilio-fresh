@@ -179,7 +179,7 @@ const permissionKey = z.enum(ALL_PERMISSION_KEYS as unknown as [OrgPermissionKey
 export const InviteSchema = z
   .object({
     email: z.string().trim().toLowerCase().email().max(254),
-    role: z.enum(["faculty", "hod", "tpo", "vice_principal"]),
+    role: z.enum(["faculty", "hod", "tpo", "vice_principal", "dean", "director", "ceo", "chairman"]),
     // null / omitted = the role's default set
     permissions: z.array(permissionKey).max(ALL_PERMISSION_KEYS.length).nullable().optional(),
   })
@@ -190,7 +190,7 @@ export const MemberPermissionsSchema = z.object({ membershipId: uuid, permission
 export const MemberRoleSchema = z
   .object({
     membershipId: uuid,
-    role: z.enum(["faculty", "hod", "tpo", "vice_principal"]),
+    role: z.enum(["faculty", "hod", "tpo", "vice_principal", "dean", "director", "ceo", "chairman"]),
     // null = the new role's default set
     permissions: z.array(permissionKey).max(ALL_PERMISSION_KEYS.length).nullable(),
   })
