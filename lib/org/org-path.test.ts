@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ALL_PERMISSION_KEYS, IN_APP_APPROVABLE_ROLES, INVITABLE_ROLES, ROLE_DEFAULTS, can, effectivePermissions, kindOf, landingFor } from "./roles";
+import { ALL_PERMISSION_KEYS, IN_APP_APPROVABLE_ROLES, INVITABLE_ROLES, ROLE_DEFAULTS, can, canViewFaculty, workspaceHref, canViewIndividualFaculty, effectivePermissions, kindOf, landingFor } from "./roles";
 import { orgNavFor } from "./nav";
 import { ORG_PERMISSIONS } from "./roles";
 import { postVisibleTo } from "./presence";
@@ -23,7 +23,9 @@ describe("role mapping and permission sets", () => {
     expect(kindOf("tpo")).toBe("tpo");
     expect(kindOf("student")).toBe("student");
     expect(kindOf("company_admin")).toBe("company");
-    for (const r of ["ceo", "mentor", "professional", "nonsense"]) expect(kindOf(r)).toBeNull();
+    // leadership is view-only: a kind of its own, never "admin"
+    for (const r of ["ceo", "director", "dean", "chairman"]) expect(kindOf(r)).toBe("leader");
+    for (const r of ["mentor", "professional", "nonsense"]) expect(kindOf(r)).toBeNull();
   });
   it("a company admin holds no college permission", () => {
     expect(can(subject("company_admin"), "viewRoster")).toBe(false);
@@ -76,7 +78,10 @@ describe("role mapping and permission sets", () => {
   });
   it("routes org roles to /org, students to the assessment, roles without a workspace to nothing", () => {
     expect(landingFor("tpo")).toBe("/org");
-    expect(landingFor("faculty")).toBe("/org");
+    // faculty and HODs work in the staff portal
+    expect(landingFor("faculty")).toBe("/staff");
+    expect(landingFor("hod")).toBe("/staff");
+    expect(landingFor("principal")).toBe("/org");
     expect(landingFor("student")).toBe("/assessment");
     expect(landingFor("company_admin")).toBe("/company");
   });
@@ -84,10 +89,10 @@ describe("role mapping and permission sets", () => {
     const labels = (role: string, custom: string[] | null = null) => orgNavFor(effectivePermissions(role, custom)).map((n) => n.label);
     expect(labels("tpo")).toEqual(["Home", "College page", "Companies", "Career intent", "Insights", "Outcomes", "Team chat"]);
     expect(labels("faculty")).not.toContain("Career intent");
-    expect(labels("faculty")).toEqual(["Home", "College page", "Students", "Materials", "Projects", "Integrity", "Team chat"]);
+    expect(labels("faculty")).toEqual(["Home", "College page", "Students", "Materials", "Projects", "Student progress", "Team chat"]);
     // Company visits and Integrity are tabs under Companies and Outcomes, so the header stays short for anyone who can open those
     expect(labels("principal")).not.toContain("Company visits");
-    expect(labels("principal")).not.toContain("Integrity");
+    expect(labels("principal")).not.toContain("Student progress");
     expect(labels("principal")).toContain("Companies");
     expect(labels("principal")).toContain("Outcomes");
     expect(labels("principal")).toContain("Team & access");
@@ -370,5 +375,82 @@ describe("who sets the semester start dates", () => {
     expect(labels("principal")).not.toContain("Academic calendar");
     // faculty an admin granted "College page" keep the link they always had
     expect(orgNavFor(effectivePermissions("faculty", ["page"]), "faculty").map((i) => i.href)).toContain("/org/calendar");
+  });
+});
+
+describe("leadership roles", () => {
+  const subject = (role: string) => ({ kind: kindOf(role), permissions: effectivePermissions(role, null), role });
+
+  it("can look at the roster, insights and outcomes but change nothing", () => {
+    for (const role of ["ceo", "director", "dean", "chairman"]) {
+      const s = subject(role);
+      expect(can(s, "viewRoster")).toBe(true);
+      expect(can(s, "viewInsights")).toBe(true);
+      expect(can(s, "viewOutcomes")).toBe(true);
+      for (const action of ["approveMembers", "createProject", "uploadMaterial", "publishPost", "manageCurriculum", "manageProfile", "postPlacement"] as const) expect(can(s, action)).toBe(false);
+    }
+  });
+
+  it("see the faculty page, as do principal, vice principal and HOD, but plain faculty do not", () => {
+    for (const role of ["ceo", "director", "dean", "chairman", "principal", "vice_principal", "hod"]) expect(canViewFaculty(role)).toBe(true);
+    for (const role of ["faculty", "tpo", "student", null]) expect(canViewFaculty(role)).toBe(false);
+  });
+
+  it("land on the faculty page after login", () => {
+    expect(landingFor("dean")).toBe("/org/faculty");
+  });
+
+  it("can be invited, and only an admin may invite them", () => {
+    expect(INVITABLE_ROLES.map((r) => r.role)).toEqual(expect.arrayContaining(["dean", "director", "ceo", "chairman"]));
+    expect(orgNavFor(effectivePermissions("dean", null), "dean").some((i) => i.href === "/org/faculty")).toBe(true);
+    expect(orgNavFor(effectivePermissions("faculty", null), "faculty").some((i) => i.href === "/org/faculty")).toBe(false);
+  });
+});
+
+describe("what plain faculty see in the college workspace", () => {
+  const items = (role: string) => orgNavFor(effectivePermissions(role, null), role).map((i) => i.href);
+
+  it("faculty do not get Home or the College page, which they could only read", () => {
+    expect(items("faculty")).not.toContain("/org");
+    expect(items("faculty")).not.toContain("/org/college");
+  });
+
+  it("faculty keep the pages they work in", () => {
+    expect(items("faculty")).toEqual(expect.arrayContaining(["/org/students", "/org/materials", "/org/projects"]));
+  });
+
+  it("a HOD keeps Home but reads and posts in Pulse instead of the College page; faculty read Pulse too", () => {
+    expect(items("hod")).toContain("/org");
+    expect(items("hod")).toContain("/org/pulse");
+    expect(items("hod")).not.toContain("/org/college");
+    expect(items("faculty")).toContain("/org/pulse");
+  });
+
+  it("an admin keeps Home and the College page, and has no Pulse", () => {
+    for (const role of ["principal", "vice_principal"]) {
+      expect(items(role)).toContain("/org");
+      expect(items(role)).toContain("/org/college");
+      expect(items(role)).not.toContain("/org/pulse");
+    }
+  });
+});
+
+describe("who sees an individual staff member's development report", () => {
+  it("leadership, the principal and the admin do; a HOD sees the department summary only", () => {
+    for (const role of ["principal", "vice_principal", "ceo", "director", "dean", "chairman"]) expect(canViewIndividualFaculty(role)).toBe(true);
+    for (const role of ["hod", "faculty", "tpo", "student", null]) expect(canViewIndividualFaculty(role)).toBe(false);
+  });
+
+  it("a HOD can still open the Faculty page, for the summary", () => {
+    expect(canViewFaculty("hod")).toBe(true);
+  });
+});
+
+describe("workspaceHref", () => {
+  it("never points faculty at a page that sends them straight back to the portal", () => {
+    expect(workspaceHref("faculty")).toBe("/org/students");
+    expect(workspaceHref("faculty")).not.toBe("/org");
+    expect(workspaceHref("hod")).toBe("/org");
+    expect(workspaceHref("principal")).toBe("/org");
   });
 });

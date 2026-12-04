@@ -177,3 +177,15 @@ describe("long quota waits", () => {
     expect(out).toMatchObject({ provider: "mock", model: "f" });
   });
 });
+
+describe("the staff route", () => {
+  const app = { LLM_PROVIDER: "openai-compatible", LLM_MODEL: "openai.gpt-oss-120b", LLM_FALLBACK_PROVIDER: "anthropic", LLM_FALLBACK_MODEL: "claude-haiku", LESSON_PROVIDER: "anthropic", LESSON_MODEL: "claude-sonnet" };
+
+  it("uses the app's own model, not the Claude lesson route", () => {
+    expect(routeFor("staff", app)).toEqual({ primary: { provider: "openai-compatible", model: "openai.gpt-oss-120b" }, fallback: { provider: "anthropic", model: "claude-haiku" } });
+  });
+
+  it("can be moved to another model with STAFF_PROVIDER and STAFF_MODEL alone", () => {
+    expect(routeFor("staff", { ...app, STAFF_PROVIDER: "bedrock", STAFF_MODEL: "anthropic.claude-x" }).primary).toEqual({ provider: "bedrock", model: "anthropic.claude-x" });
+  });
+});

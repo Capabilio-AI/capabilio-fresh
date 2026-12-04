@@ -1,5 +1,5 @@
 // Spec roles -> app_role. One role per person per institution (UNIQUE(user_id, institution_id)).
-export type OrgKind = "student" | "staff" | "admin" | "tpo" | "company";
+export type OrgKind = "student" | "staff" | "admin" | "tpo" | "company" | "leader";
 
 const KIND_BY_ROLE: Record<string, OrgKind> = {
   student: "student",
@@ -9,6 +9,11 @@ const KIND_BY_ROLE: Record<string, OrgKind> = {
   vice_principal: "admin",
   tpo: "tpo",
   company_admin: "company",
+  // leadership: see how the college is doing, change nothing
+  ceo: "leader",
+  director: "leader",
+  dean: "leader",
+  chairman: "leader",
 };
 
 export function kindOf(role: string): OrgKind | null {
@@ -42,6 +47,8 @@ export const ROLE_DEFAULTS: Record<OrgKind, readonly OrgPermissionKey[]> = {
   student: [],
   // companies have their own workspace (/company); only the page and posts permissions apply, so they can edit their public page and post updates
   company: ["page", "posts"],
+  // read-only: the roster, aggregate insights and placement outcomes
+  leader: ["students", "insights", "outcomes"],
 };
 
 const isPermissionKey = (v: string): v is OrgPermissionKey => (ALL_PERMISSION_KEYS as readonly string[]).includes(v);
@@ -61,6 +68,10 @@ export const INVITABLE_ROLES = [
   { role: "hod", label: "Head of Department" },
   { role: "tpo", label: "Training & Placement Officer" },
   { role: "vice_principal", label: "Vice Principal (full access)" },
+  { role: "dean", label: "Dean (view only)" },
+  { role: "director", label: "Director (view only)" },
+  { role: "ceo", label: "CEO / Managing Director (view only)" },
+  { role: "chairman", label: "Chairman (view only)" },
 ] as const;
 export type InvitableRole = (typeof INVITABLE_ROLES)[number]["role"];
 
@@ -106,13 +117,32 @@ export function can(subject: PermissionSubject | null, action: Permission): bool
   if ((STUDENT_ACTIONS as readonly string[]).includes(action)) return subject.kind === "student";
   if (subject.kind === "student") return false;
   if (action === "manageCalendar" && subject.kind === "staff" && CALENDAR_ROLES.includes(subject.role ?? "")) return true;
+  // college announcements and events are posted by the HOD and admins; faculty share insights from Pulse instead, whatever was ticked for them
+  if (action === "publishPost" && subject.role === "faculty") return false;
   return subject.permissions.has(ACTION_PERMISSION[action as keyof typeof ACTION_PERMISSION]);
 }
+
+/** Roles that may see how faculty are doing (subject checks, learning progress). A HOD sees their own branch only; the rest see the whole college. A rule on the role, not a stored permission. */
+export const FACULTY_VIEW_ROLES: readonly string[] = ["hod", "principal", "vice_principal", "ceo", "director", "dean", "chairman"];
+export const canViewFaculty = (role: string | null | undefined): boolean => FACULTY_VIEW_ROLES.includes(role ?? "");
+
+/**
+ * Who may see an individual staff member's check scores, learning progress and status. A HOD is also a staff member under the same learning
+ * workflow: they assign subjects and decide on mentoring, but see only department totals, never a named person's development report.
+ */
+export const FACULTY_INDIVIDUAL_ROLES: readonly string[] = ["principal", "vice_principal", "ceo", "director", "dean", "chairman"];
+export const canViewIndividualFaculty = (role: string | null | undefined): boolean => FACULTY_INDIVIDUAL_ROLES.includes(role ?? "");
+
+/** Where "College workspace" in the staff portal goes. Plain faculty have no Home there (it sends them back to the portal), so they open at Students. */
+export const workspaceHref = (role: string | null | undefined): string => (role === "faculty" ? "/org/students" : "/org");
 
 /** Where a signed-in user of this role lands after login. null = no workspace built for the role. */
 export function landingFor(role: string): string | null {
   const kind = kindOf(role);
   if (kind === "student") return "/assessment";
   if (kind === "company") return "/company";
+  if (kind === "leader") return "/org/faculty";
+  // faculty and HODs work in the staff portal; the college workspace is one click away
+  if (role === "faculty" || role === "hod") return "/staff";
   return kind ? "/org" : null;
 }

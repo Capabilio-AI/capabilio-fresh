@@ -23,6 +23,9 @@ export interface StudentIntegrity {
   counts: IntegrityCounts;
   rapid: number;
   similar: SimilarMatch[];
+  /** correct Arena solves in the period, and when the latest one was */
+  solved: number;
+  lastSolvedAt: string | null;
   /** for ordering only: the heavier signals weigh more */
   score: number;
 }
@@ -95,7 +98,8 @@ export async function loadIntegrityReport(service: SupabaseClient, institutionId
       const c = counts.get(s.userId) ?? {};
       const rapid = rapidSolves(timesByUser.get(s.userId) ?? []);
       const similar = similarByUser.get(s.userId) ?? [];
-      return { userId: s.userId, name: names.get(s.userId) ?? "Student", rollNumber: s.rollNumber, branch: s.branch, year: s.year, counts: c, rapid, similar, score: integrityScore(c, rapid, similar.length) };
+      const times = timesByUser.get(s.userId) ?? [];
+      return { userId: s.userId, name: names.get(s.userId) ?? "Student", rollNumber: s.rollNumber, branch: s.branch, year: s.year, counts: c, rapid, similar, solved: times.length, lastSolvedAt: times.length ? new Date(Math.max(...times)).toISOString() : null, score: integrityScore(c, rapid, similar.length) };
     })
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
 }

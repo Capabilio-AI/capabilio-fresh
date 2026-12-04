@@ -3,6 +3,7 @@ import { routesFor } from "./config";
 import { Limiter, backoffDelay, type Backoff } from "./limiter";
 import { adapterFor } from "./registry";
 import { LlmError, type StructuredRequest, type StructuredResult } from "./types";
+import { parseModelJson } from "./loose-json";
 
 export * from "./types";
 export { registerAdapter, setAdapterForTest } from "./registry";
@@ -68,12 +69,9 @@ export async function generateStructured<T>(req: StructuredRequest<T>, deps: Gen
 }
 
 function parse<T>(req: StructuredRequest<T>, text: string): { ok: true; value: T } | { ok: false; reason: string } {
-  let json: unknown;
-  try {
-    json = JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/g, ""));
-  } catch {
-    return { ok: false, reason: "not valid JSON" };
-  }
+  const read = parseModelJson(text);
+  if (!read.ok) return { ok: false, reason: "not valid JSON" };
+  const json: unknown = read.value;
   const r = req.schema.safeParse(json);
   return r.success ? { ok: true, value: r.data } : { ok: false, reason: r.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
 }

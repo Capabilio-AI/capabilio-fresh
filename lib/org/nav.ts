@@ -1,4 +1,4 @@
-import { CALENDAR_ROLES, type OrgPermissionKey } from "./roles";
+import { CALENDAR_ROLES, FACULTY_VIEW_ROLES, type OrgPermissionKey } from "./roles";
 
 export interface OrgNavItem {
   label: string;
@@ -17,18 +17,28 @@ interface Candidate extends OrgNavItem {
   needs: OrgPermissionKey | null;
   /** roles that see this page even without the permission */
   alsoRoles?: readonly string[];
+  /** these roles never see the page, whatever else they hold */
+  hideForRoles?: readonly string[];
+  /** when set, only these roles see the page (needs: null would otherwise show it to everyone) */
+  onlyRoles?: readonly string[];
   /** this page is a tab inside the entry that needs this permission: its own link is hidden for anyone who can open that entry */
   tabOf?: OrgPermissionKey;
 }
 
 // Grouped like the reference Institution OS (Visibility / Operations / Intelligence / Team). An item appears only
 // when the member holds its permission; server routes and pages re-check regardless.
+/** Plain faculty only read the college page and post nothing there, and their home is the staff portal. A HOD keeps both. */
+const FACULTY_ONLY: readonly string[] = ["faculty"];
+/** Faculty and HODs read and post in Pulse instead of the college page, which is the admin's to edit. */
+const STAFF_ROLES: readonly string[] = ["faculty", "hod"];
+
 const GROUPS: { label: string; items: Candidate[] }[] = [
   {
     label: "Visibility",
     items: [
-      { label: "Home", href: "/org", needs: null },
-      { label: "College page", href: "/org/college", needs: null },
+      { label: "Home", href: "/org", needs: null, hideForRoles: FACULTY_ONLY },
+      { label: "Pulse", href: "/org/pulse", needs: null, onlyRoles: STAFF_ROLES },
+      { label: "College page", href: "/org/college", needs: null, hideForRoles: STAFF_ROLES },
     ],
   },
   {
@@ -48,9 +58,10 @@ const GROUPS: { label: string; items: Candidate[] }[] = [
     label: "Intelligence",
     items: [
       { label: "Career intent", href: "/org/career", needs: "placements" },
+      { label: "Faculty", href: "/org/faculty", needs: null, alsoRoles: FACULTY_VIEW_ROLES, onlyRoles: FACULTY_VIEW_ROLES },
       { label: "Insights", href: "/org/insights", needs: "insights" },
       { label: "Outcomes", href: "/org/outcomes", needs: "outcomes", alsoActiveFor: ["/org/integrity"] },
-      { label: "Integrity", href: "/org/integrity", needs: "students", tabOf: "outcomes" },
+      { label: "Student progress", href: "/org/integrity", needs: "students", tabOf: "outcomes" },
     ],
   },
   { label: "Collaboration", items: [{ label: "Team chat", href: "/org/chat", needs: "chat", tabOf: "members" }] },
@@ -60,6 +71,8 @@ export function orgNavGroupsFor(permissions: ReadonlySet<OrgPermissionKey>, role
   return GROUPS.map((g) => ({
     label: g.label,
     items: g.items
+      .filter((i) => !(role && i.hideForRoles?.includes(role)))
+      .filter((i) => !i.onlyRoles || Boolean(role && i.onlyRoles.includes(role)))
       .filter((i) => (i.needs === null || permissions.has(i.needs) || Boolean(role && i.alsoRoles?.includes(role))) && !(i.tabOf && permissions.has(i.tabOf)))
       .map(({ label, href, alsoActiveFor }) => (alsoActiveFor ? { label, href, alsoActiveFor } : { label, href })),
   })).filter((g) => g.items.length > 0);
@@ -77,4 +90,8 @@ export const ROLE_LABEL: Record<string, string> = {
   vice_principal: "Vice Principal",
   tpo: "Training & Placement Officer",
   company_admin: "Company admin",
+  ceo: "CEO / Managing Director",
+  director: "Director",
+  dean: "Dean",
+  chairman: "Chairman",
 };

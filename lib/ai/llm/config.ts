@@ -16,6 +16,7 @@ const TASK_PREFIX: Record<LlmTask, string> = {
   syllabus: "SYLLABUS",
   roadmap: "ROADMAP",
   lesson: "LESSON",
+  staff: "STAFF",
 };
 
 // openai/gpt-oss-120b is the largest chat model this account's Groq key can reach (see lib/ai/groq.ts).
