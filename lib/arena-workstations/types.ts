@@ -41,6 +41,8 @@ export interface GenerationContext {
   recentKinds?: string[];
   /** serve only tickets of these kinds (a Proof Session stage that needs a particular sort of task); absent means any */
   onlyTaskKinds?: string[];
+  /** the company a connected project is set at: a ticket told as that company's is preferred, so the story does not jump between firms */
+  project?: string;
 }
 
 /** What a tool's generator hands back after its own validation passed. */

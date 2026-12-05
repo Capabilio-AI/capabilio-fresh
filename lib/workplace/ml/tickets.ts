@@ -52,6 +52,8 @@ export interface MlTemplate {
   /** the fixed title, so a template need not be built (and a model trained) just to compare titles */
   title: string;
   areas: string[];
+  /** set when the ticket is told as one company's, so a connected project can ask for it */
+  company?: string;
   difficulty: Difficulty;
   minLevel: ExperienceLevel;
   build(rng: Rng): MlDraft;

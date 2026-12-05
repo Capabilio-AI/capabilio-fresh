@@ -54,6 +54,7 @@ export async function activateStage(service: Service, userId: string, sessionId:
     {
       roleName: role.display_name, parentSkill: role.parent_skill_name, areaName: area.display_name, difficulty, avoidTitles: ((previousRows ?? []) as { title: string }[]).map((p) => p.title),
       roleKey: session.roleKey, areaKey: area.area_key, worldSeed: hashSeed(userId, session.roleKey, "world"), ticketSeed: hashSeed(userId, session.roleKey, "session", sessionId, stage.stageKey), level, recentKinds: [],
+      project: specForSession(session.roleKey, session.specKey)?.worldKey === "brightcart" ? "BrightCart" : undefined,
       onlyTaskKinds: specForSession(session.roleKey, session.specKey)?.stagesFor(level).find((s) => s.key === stage.stageKey)?.taskKinds?.slice(),
     },
     { userId, roleKey: session.roleKey, area: area.area_key, difficulty }
