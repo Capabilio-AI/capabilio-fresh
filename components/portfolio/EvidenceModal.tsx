@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X, CheckCircle2, CircleX } from "lucide-react";
+import { X } from "lucide-react";
+import { ProofSnapshot } from "./ProofSnapshot";
 import { TicketEvidence } from "./TicketEvidence";
 import { sqlOutputDetail, type AttemptEvidence } from "@/lib/arena/attempt-evidence";
 
@@ -49,12 +50,8 @@ export function EvidenceModal({ fetchUrl, onClose }: EvidenceModalProps) {
 
         {state.status === "ready" && (
           <>
-            <p className="font-lp-mono text-[11.5px] text-app-muted">{[state.data.company, state.data.areaName, state.data.toolLabel].filter(Boolean).join(" · ")}</p>
-            <h2 className="mt-1 pr-8 font-lp-display text-[20px] font-semibold text-[var(--m-ink)]">{state.data.title}</h2>
-            <p className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-lp-body text-[12.5px] font-semibold ${state.data.completedAt ? "bg-app-success-container text-app-success" : "bg-app-attention-container text-app-attention"}`}>
-              {state.data.completedAt ? <CheckCircle2 size={14} /> : <CircleX size={14} />}
-              {state.data.completedAt ? `Verified Arena submission · ${fmt(state.data.completedAt)}` : "Not yet verified"}
-            </p>
+            <ProofSnapshot data={state.data} />
+            <h2 className="mt-6 font-lp-display text-[17px] font-semibold text-[var(--m-ink)]">Full record</h2>
 
             {state.data.ticket ? <TicketEvidence data={state.data} /> : (
             <>

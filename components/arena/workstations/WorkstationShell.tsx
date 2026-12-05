@@ -150,12 +150,12 @@ export function WorkstationShell({ attempt, onClose }: { attempt: PublicAttempt;
           <span className="text-white/60">{attempt.area.name}</span>
           <span className={`rounded px-2 py-0.5 font-semibold ${closed ? (feedback?.final ? "bg-app-rose" : "bg-app-success") : "bg-white/10"}`}>{closed ? (feedback?.final ? "Closed" : feedback?.session ? "Stage passed" : feedback?.explain ? "Solved" : "Verified") : "In progress"}</span>
           {!closed && !ARENA_TEST_MODE && <WorkTimer attemptId={attempt.attemptId} limitSeconds={challenge.time_limit_minutes * 60} spentAtOpen={attempt.timeSpentSeconds ?? 0} running onTimeUp={timeUp} />}
-          <span className="font-semibold text-app-orange" title={`Solving earns this after you explain your work. A wrong answer lowers your ELO by how wrong it is, up to ${elo}. If the time runs out with nothing submitted, the ticket closes unanswered and costs the full ${elo}.`}>+{elo} ELO if solved · up to −{elo} if wrong or unanswered</span>
+          <span className="font-semibold text-app-orange" title={`Solving earns this after you explain your work. A wrong answer lowers your ELO by how wrong it is, up to ${elo}. If the time runs out with nothing submitted, the ticket closes unanswered and costs the full ${elo}.`}>+{elo} / −{elo} ELO</span>
         </span>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-        <aside className="shrink-0 border-b border-app-border bg-white p-5 lg:w-[340px] lg:overflow-y-auto lg:border-b-0 lg:border-r">
+        <aside className="shrink-0 border-b border-app-border bg-white p-5 lg:w-[300px] lg:overflow-y-auto lg:border-b-0 lg:border-r">
           <p className="font-lp-mono text-[11px] text-app-muted">
             {challenge.category} · est. {challenge.time_limit_minutes} min
           </p>
@@ -184,16 +184,9 @@ export function WorkstationShell({ attempt, onClose }: { attempt: PublicAttempt;
               </li>
             ))}
           </ul>
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            {challenge.skill_tags.map((t) => (
-              <span key={t} className="rounded bg-app-attention-container px-2 py-0.5 font-lp-mono text-[10.5px] text-app-attention">
-                {t}
-              </span>
-            ))}
-          </div>
         </aside>
 
-        <main className="flex min-w-0 flex-1 flex-col gap-4 p-4 sm:p-6 lg:overflow-y-auto">
+        <main className="flex min-w-0 flex-1 flex-col gap-3 p-3 lg:overflow-y-auto">
           {feedback && (
             <div className={`rounded-xl border px-5 py-4 ${feedback.passed ? "border-app-success/30 bg-app-success-container" : "border-app-warning/30 bg-app-warning-container"}`} role="status">
               <p className={`flex items-center gap-2 font-lp-body text-[14px] font-semibold ${feedback.passed ? "text-app-success" : "text-app-warning"}`}>

@@ -86,9 +86,14 @@ export default async function DomainChallengesPage() {
         </div>
         {source === "workstation" ? (
           <>
-            {toolkit && <RoleToolkitPanel toolkit={toolkit} />}
-            <SessionPanel />
+            {/* one thing first: today's ticket. The long assessment and the tool list are there for whoever wants them */}
             <TrackChallengesBoard track="domain" />
+            <section aria-labelledby="later" className="mt-10 border-t border-[var(--m-rule)] pt-6">
+              <h2 id="later" className="font-lp-display text-[20px] font-bold text-[var(--m-ink)]">Later, if you want more</h2>
+              <p className="mb-4 mt-1 max-w-[62ch] font-lp-body text-[13.5px] text-app-muted">A Proof Session is a longer, multi-step assessment. It is optional, and it can start only when you have no daily ticket open.</p>
+              <SessionPanel />
+              {toolkit && <RoleToolkitPanel toolkit={toolkit} />}
+            </section>
           </>
         ) : source === "catalog" ? (
           <TrackChallengesBoard

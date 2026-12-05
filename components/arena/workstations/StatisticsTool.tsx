@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Scatter, ScatterChar
 import { Loader2, Send } from "lucide-react";
 import type { StatisticsContent } from "@/lib/arena-workstations/tools/statistics";
 import { DataTable, DownloadCsv } from "./DataTable";
+import { SIDE_ITEM, SUBMIT, WorkbenchFrame } from "./WorkbenchFrame";
 import { histogram, summarise } from "./stats-explore";
 import { useDraft, type ToolProps } from "./useDraft";
 
@@ -22,7 +23,7 @@ const ST = {
 } as React.CSSProperties;
 
 type Tab = "data" | "variables" | "charts";
-const select = "rounded-sm border border-[var(--st-line)] bg-white px-2 py-1 text-[12.5px] text-[var(--st-ink)] outline-none focus:border-[var(--st-accent)]";
+const select = "rounded-sm border border-[var(--st-line)]! bg-white px-2 py-1 text-[12.5px] text-[var(--st-ink)] outline-none focus:border-[var(--st-accent)]";
 
 export function StatisticsTool({ attemptId, content, closed, submitting, onSubmit }: ToolProps<StatisticsContent>) {
   const [answers, setAnswers] = useDraft<Record<string, string>>(attemptId, "answers", {});
@@ -46,37 +47,74 @@ export function StatisticsTool({ attemptId, content, closed, submitting, onSubmi
     .filter((p): p is { x: number; y: number } => typeof p.x === "number" && typeof p.y === "number");
 
   return (
-    <div style={ST} className="flex flex-col overflow-hidden rounded-lg border border-[var(--st-line)] bg-white font-[system-ui,sans-serif] text-[var(--st-ink)] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.25)]">
-      <div className="flex flex-wrap items-center gap-3 border-b border-[var(--st-line)] bg-[var(--st-pane)] px-3 py-1.5">
-        <span className="text-[13px] font-semibold">{dataset.name}.csv</span>
-        <span className="text-[11.5px] text-[var(--st-muted)]">
-          {dataset.rows.length} cases · {dataset.columns.length} variables
-        </span>
-        <span className="ml-auto text-[12px]">
-          <DownloadCsv name={dataset.name} columns={dataset.columns} rows={dataset.rows} />
-        </span>
-      </div>
-
-      <div className="flex flex-col lg:flex-row">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div role="tablist" aria-label="Workbench views" className="flex gap-0.5 border-b border-[var(--st-line)] bg-[var(--st-pane)] px-2 pt-1">
-            {([["data", "Data View"], ["variables", "Variable View"], ["charts", "Charts"]] as const).map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`rounded-t px-3.5 py-1 text-[12.5px] ${tab === id ? "border border-b-white border-[var(--st-line)] bg-white font-semibold text-[var(--st-accent)]" : "border border-transparent text-[var(--st-muted)] hover:bg-white/60"}`}>
-                {label}
+    <div style={ST} className="flex min-h-0 flex-1 flex-col">
+      <WorkbenchFrame
+        toolbar={
+          <>
+            <span className="px-1 text-[13px] font-semibold">{dataset.name}.csv</span>
+            <span className="text-[12px]"><DownloadCsv name={dataset.name} columns={dataset.columns} rows={dataset.rows} /></span>
+            {!closed && (
+              <button type="button" onClick={() => onSubmit({ answers, working: working.trim() || undefined })} disabled={submitting || !complete} className={SUBMIT}>
+                {submitting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Send size={14} aria-hidden />} Submit report
               </button>
+            )}
+          </>
+        }
+        explorerLabel="Views"
+        explorer={([["data", "Data View"], ["variables", "Variable View"], ["charts", "Charts"]] as const).map(([id, label]) => (
+          <button key={id} type="button" aria-current={tab === id || undefined} onClick={() => setTab(id)} className={`${SIDE_ITEM} ${tab === id ? "bg-[#e3f2fd] font-bold" : "hover:bg-[#eeeeee]"}`}>{label}</button>
+        ))}
+        panelTitle="Report"
+        panel={
+          <>
+            {content.questions.map((q, i) => (
+              <div key={q.id} className="rounded-sm border border-[var(--st-line)]! bg-white p-3">
+                <p className="text-[13px] leading-relaxed">
+                  <span className="mr-1.5 font-semibold text-[var(--st-accent)]">Q{i + 1}.</span>
+                  {q.text.split("`").map((part, k) => (k % 2 ? <code key={k} className="rounded bg-[var(--st-pane)] px-1 font-lp-mono text-[12px]">{part}</code> : part))}
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-2.5">
+                  {q.fields.map((f) => (
+                    <label key={f.key} className="flex flex-col gap-1 text-[11.5px] font-semibold text-[var(--st-muted)]">
+                      {f.label}
+                      {f.kind === "choice" ? (
+                        <select value={answers[f.key] ?? ""} disabled={closed} onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })} className={`${select} w-36 text-[13px]`}>
+                          <option value="">Choose…</option>
+                          {f.options.map((o) => (
+                            <option key={o}>{o}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input inputMode="decimal" value={answers[f.key] ?? ""} disabled={closed} onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })} placeholder={`${f.decimals} decimals`} className={`${select} w-36 font-lp-mono text-[13px] tabular-nums`} />
+                      )}
+                    </label>
+                  ))}
+                </div>
+              </div>
             ))}
-          </div>
 
-          <div className="min-h-[360px] p-3">
-            {tab === "data" && <DataTable columns={dataset.columns} rows={dataset.rows} maxHeight={400} />}
+            {!closed && (
+              <>
+                <label className="block text-[12px] font-semibold">
+                  Your working <span className="font-normal text-[var(--st-muted)]">(optional: method, formulas, what it means for the requester)</span>
+                  <textarea value={working} onChange={(e) => setWorking(e.target.value)} rows={4} maxLength={5000} className="mt-1.5 w-full resize-y rounded-sm border border-[var(--st-line)]! bg-white px-2.5 py-2 font-lp-mono text-[12.5px] font-normal outline-none focus:border-[var(--st-accent)]" />
+                </label>
+              </>
+            )}
+          </>
+        }
+        status={<>{dataset.rows.length} cases · {dataset.columns.length} variables{!closed && !complete ? " · Answer every field to submit." : ""}</>}
+      >
+        <div className="p-3">
+            {tab === "data" && <DataTable columns={dataset.columns} rows={dataset.rows} maxHeight={520} />}
 
             {tab === "variables" && (
-              <div className="overflow-auto rounded-sm border border-[var(--st-line)]">
+              <div className="overflow-auto rounded-sm border border-[var(--st-line)]!">
                 <table className="w-full border-collapse text-[12.5px]">
                   <thead className="bg-[var(--st-pane)] text-left text-[var(--st-muted)]">
                     <tr>
                       {["#", "Name", "Type", "Valid N", "Missing", "Min", "Max", "Description"].map((h) => (
-                        <th key={h} className="whitespace-nowrap border-b border-r border-[var(--st-line)] px-2.5 py-1.5 font-semibold last:border-r-0">
+                        <th key={h} className="whitespace-nowrap border-b border-r border-[var(--st-line)]! px-2.5 py-1.5 font-semibold last:border-r-0">
                           {h}
                         </th>
                       ))}
@@ -86,27 +124,27 @@ export function StatisticsTool({ attemptId, content, closed, submitting, onSubmi
                     {dataset.columns.map((c, j) => {
                       const s = summarise(dataset.rows.map((r) => r[j]));
                       return (
-                        <tr key={c.name} className="border-b border-[var(--st-line)] last:border-0">
-                          <td className="border-r border-[var(--st-line)] px-2.5 py-1.5 text-[var(--st-muted)]">{j + 1}</td>
-                          <td className="border-r border-[var(--st-line)] px-2.5 py-1.5 font-semibold">{c.name}</td>
-                          <td className="border-r border-[var(--st-line)] px-2.5 py-1.5">{c.type === "number" ? "Scale" : c.type === "date" ? "Date" : "Nominal"}</td>
-                          <td className="border-r border-[var(--st-line)] px-2.5 py-1.5 tabular-nums">{s.n}</td>
-                          <td className="border-r border-[var(--st-line)] px-2.5 py-1.5 tabular-nums">{s.missing}</td>
-                          <td className="border-r border-[var(--st-line)] px-2.5 py-1.5 tabular-nums">{s.min ?? "–"}</td>
-                          <td className="border-r border-[var(--st-line)] px-2.5 py-1.5 tabular-nums">{s.max ?? "–"}</td>
+                        <tr key={c.name} className="border-b border-[var(--st-line)]! last:border-0">
+                          <td className="border-r border-[var(--st-line)]! px-2.5 py-1.5 text-[var(--st-muted)]">{j + 1}</td>
+                          <td className="border-r border-[var(--st-line)]! px-2.5 py-1.5 font-semibold">{c.name}</td>
+                          <td className="border-r border-[var(--st-line)]! px-2.5 py-1.5">{c.type === "number" ? "Scale" : c.type === "date" ? "Date" : "Nominal"}</td>
+                          <td className="border-r border-[var(--st-line)]! px-2.5 py-1.5 tabular-nums">{s.n}</td>
+                          <td className="border-r border-[var(--st-line)]! px-2.5 py-1.5 tabular-nums">{s.missing}</td>
+                          <td className="border-r border-[var(--st-line)]! px-2.5 py-1.5 tabular-nums">{s.min ?? "–"}</td>
+                          <td className="border-r border-[var(--st-line)]! px-2.5 py-1.5 tabular-nums">{s.max ?? "–"}</td>
                           <td className="px-2.5 py-1.5 text-[var(--st-muted)]">{c.description ?? ""}</td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
-                <p className="border-t border-[var(--st-line)] bg-[var(--st-pane)] px-2.5 py-1.5 text-[11.5px] text-[var(--st-muted)]">Size, gaps and range only. The statistics the report asks for are yours to compute: download the CSV and use a spreadsheet or Python.</p>
+                <p className="border-t border-[var(--st-line)]! bg-[var(--st-pane)] px-2.5 py-1.5 text-[11.5px] text-[var(--st-muted)]">Size, gaps and range only. The statistics the report asks for are yours to compute: download the CSV and use a spreadsheet or Python.</p>
               </div>
             )}
 
             {tab === "charts" && (
               <div className="grid gap-4 xl:grid-cols-2">
-                <figure className="rounded-sm border border-[var(--st-line)] p-3">
+                <figure className="rounded-sm border border-[var(--st-line)]! p-3">
                   <figcaption className="mb-2 flex items-center gap-2 text-[12.5px] font-semibold">
                     Histogram of
                     <select value={histCol} onChange={(e) => setHistCol(e.target.value)} aria-label="Histogram variable" className={select}>
@@ -128,7 +166,7 @@ export function StatisticsTool({ attemptId, content, closed, submitting, onSubmi
                   </div>
                   <p className="mt-1 text-[11.5px] text-[var(--st-muted)]">Look at the shape before you choose between mean and median.</p>
                 </figure>
-                <figure className="rounded-sm border border-[var(--st-line)] p-3">
+                <figure className="rounded-sm border border-[var(--st-line)]! p-3">
                   <figcaption className="mb-2 flex flex-wrap items-center gap-2 text-[12.5px] font-semibold">
                     Scatter
                     <select value={yCol} onChange={(e) => setYCol(e.target.value)} aria-label="Scatter y variable" className={select}>
@@ -158,54 +196,8 @@ export function StatisticsTool({ attemptId, content, closed, submitting, onSubmi
                 </figure>
               </div>
             )}
-          </div>
         </div>
-
-        <aside className="shrink-0 border-t border-[var(--st-line)] bg-[var(--st-pane)] lg:w-[360px] lg:border-l lg:border-t-0" aria-label="Report">
-          <h3 className="border-b border-[var(--st-line)] px-3 py-2 text-[13px] font-semibold">Report</h3>
-          <div className="flex flex-col gap-3 p-3">
-            {content.questions.map((q, i) => (
-              <div key={q.id} className="rounded-sm border border-[var(--st-line)] bg-white p-3">
-                <p className="text-[13px] leading-relaxed">
-                  <span className="mr-1.5 font-semibold text-[var(--st-accent)]">Q{i + 1}.</span>
-                  {q.text.split("`").map((part, k) => (k % 2 ? <code key={k} className="rounded bg-[var(--st-pane)] px-1 font-lp-mono text-[12px]">{part}</code> : part))}
-                </p>
-                <div className="mt-2.5 flex flex-wrap gap-2.5">
-                  {q.fields.map((f) => (
-                    <label key={f.key} className="flex flex-col gap-1 text-[11.5px] font-semibold text-[var(--st-muted)]">
-                      {f.label}
-                      {f.kind === "choice" ? (
-                        <select value={answers[f.key] ?? ""} disabled={closed} onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })} className={`${select} w-36 text-[13px]`}>
-                          <option value="">Choose…</option>
-                          {f.options.map((o) => (
-                            <option key={o}>{o}</option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input inputMode="decimal" value={answers[f.key] ?? ""} disabled={closed} onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })} placeholder={`${f.decimals} decimals`} className={`${select} w-36 font-lp-mono text-[13px] tabular-nums`} />
-                      )}
-                    </label>
-                  ))}
-                </div>
-              </div>
-            ))}
-
-            {!closed && (
-              <>
-                <label className="block text-[12px] font-semibold">
-                  Your working <span className="font-normal text-[var(--st-muted)]">(optional: method, formulas, what it means for the requester)</span>
-                  <textarea value={working} onChange={(e) => setWorking(e.target.value)} rows={4} maxLength={5000} className="mt-1.5 w-full resize-y rounded-sm border border-[var(--st-line)] bg-white px-2.5 py-2 font-lp-mono text-[12.5px] font-normal outline-none focus:border-[var(--st-accent)]" />
-                </label>
-                <button type="button" onClick={() => onSubmit({ answers, working: working.trim() || undefined })} disabled={submitting || !complete} className="flex items-center justify-center gap-1.5 rounded-sm bg-[var(--st-accent)] px-4 py-2 text-[13px] font-semibold text-white hover:brightness-110 disabled:opacity-50">
-                  {submitting ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-                  Submit report
-                </button>
-                {!complete && <p className="text-[11.5px] text-[var(--st-muted)]">Answer every field to submit.</p>}
-              </>
-            )}
-          </div>
-        </aside>
-      </div>
+      </WorkbenchFrame>
     </div>
   );
 }
