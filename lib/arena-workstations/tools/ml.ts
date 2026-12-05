@@ -41,12 +41,14 @@ function fromTemplates(ctx: GenerationContext): GeneratedChallenge {
   const all = [...ML_TEMPLATES, ...ML_ENGINEER_TEMPLATES, ...DATA_SCIENCE_ML_TEMPLATES, ...ANALYST_PYTHON_TEMPLATES];
   // inside a connected project, keep to the project's company whenever it has a ticket for this area
   const theirs = ctx.project ? all.filter((t) => t.company === ctx.project && t.areas.includes(areaKey)) : [];
-  for (const tier of templateTiers(theirs.length ? theirs : all, { difficulty: ctx.difficulty, level: ctx.level ?? "fresher", areaKey })) {
+  // a project whose area has a ticket built from the shared data uses that one, so the stages connect
+  const connected = theirs.filter((t) => t.shared);
+  for (const tier of templateTiers(connected.length ? connected : theirs.length ? theirs : all, { difficulty: ctx.difficulty, level: ctx.level ?? "fresher", areaKey })) {
     const fresh = tier.filter((t) => !ctx.avoidTitles.includes(t.title));
     const pool = fresh.length ? fresh : tier;
     const rng = makeRng(ctx.ticketSeed ?? hashSeed("ml"));
     const template = pool[rng.int(0, pool.length - 1)];
-    return challenge(ctx, template.build(rng), `ml.${template.id}.v1`, "template");
+    return challenge(ctx, template.build(rng, ctx.worldSeed), `ml.${template.id}.v1`, "template");
   }
   throw new GenerationRejected("no machine-learning ticket exists for this area");
 }
