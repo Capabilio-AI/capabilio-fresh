@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+import { makeRng } from "../rng";
+import { DATA_SCIENCE_ML_TEMPLATES } from "./ml-templates";
+
+const building = DATA_SCIENCE_ML_TEMPLATES.filter((t) => t.areas.includes("model-building"));
+
+describe("model-building scenarios", () => {
+  it("offers several different stories at both fresher levels", () => {
+    for (const level of ["easy", "medium"]) expect(building.filter((t) => t.difficulty === level && t.minLevel === "fresher").length).toBeGreaterThanOrEqual(3);
+    expect(new Set(building.map((t) => t.title)).size).toBe(building.length);
+  });
+  // every scenario must build for many students: buildPredict throws when a plain model cannot reach the pass mark
+  it.each(building.map((t) => [t.id, t] as const))("%s builds a winnable ticket on 15 seeds", (_id, t) => {
+    for (let seed = 1; seed <= 15; seed++) {
+      const draft = t.build(makeRng(seed * 7919));
+      expect(draft.content.files.map((f) => f.name)).toEqual(["train.csv", "test.csv"]);
+      expect(draft.key.kind).toBe("predict");
+    }
+  }, 120_000);
+});

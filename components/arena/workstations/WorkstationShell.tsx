@@ -11,6 +11,7 @@ import { ARENA_TEST_MODE } from "@/lib/arena-workstations/test-mode";
 import { ReviewDialog } from "./ReviewDialog";
 import { reviewSubmission } from "@/lib/arena-workstations/review";
 import { WORKSTATIONS } from "./registry";
+import { colleagueReply } from "@/lib/arena-workstations/reply";
 
 export interface PublicAttempt {
   attemptId: string;
@@ -193,6 +194,11 @@ export function WorkstationShell({ attempt, onClose }: { attempt: PublicAttempt;
                 {feedback.passed ? <CheckCircle2 size={17} /> : <CircleX size={17} />}
                 {feedback.session ? (feedback.passed ? "Stage passed" : "Not quite — the stage is still open") : feedback.explain ? "Task solved. One step left" : feedback.passed ? `Verified${feedback.points ? ` · +${feedback.points} ELO` : ""}` : feedback.final ? (feedback.timedOut ? "Time is up" : "Submitted. This answer was not correct") : "Not quite — the task is still open"}
               </p>
+              {requesterName && (
+                <blockquote className="mt-2 rounded-lg bg-white px-3.5 py-2.5 font-lp-body text-[13px] leading-relaxed text-app-charcoal">
+                  <strong>{requesterName}</strong> replied: {colleagueReply(feedback)}
+                </blockquote>
+              )}
               <p className="mt-1 font-lp-body text-[13px] text-app-charcoal">{feedback.message}</p>
               {!feedback.passed && feedback.final && (
                 <p className="mt-1.5 font-lp-body text-[13px] font-semibold text-app-rose" role="status">

@@ -27,7 +27,8 @@ const parse = (text: string) => {
 };
 const file = (d: MlDraft, name: string) => parse(d.content.files.find((f) => f.name === name)!.text);
 const exact = (key: NumbersKey) => Object.fromEntries(Object.entries(key.expected).map(([k, v]) => [k, String(v)]));
-const NUMBER_IDS = DATA_SCIENCE_ML_TEMPLATES.filter((t) => !["ds-course-completion", "ds-default-leakage"].includes(t.id)).map((t) => t.id);
+// model-building tickets are answered with predictions, not numbers: scenarios.test.ts and role-coverage.test.ts cover them
+const NUMBER_IDS = DATA_SCIENCE_ML_TEMPLATES.filter((t) => !t.areas.includes("model-building")).map((t) => t.id);
 
 describe("data-scientist role shape", () => {
   it("blueprint and toolkit are valid and every enabled area has an easy fresher ticket", () => {
