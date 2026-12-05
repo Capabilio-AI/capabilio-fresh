@@ -151,7 +151,7 @@ export function WorkstationShell({ attempt, onClose }: { attempt: PublicAttempt;
           <span className="text-white/60">{attempt.area.name}</span>
           <span className={`rounded px-2 py-0.5 font-semibold ${closed ? (feedback?.final ? "bg-app-rose" : "bg-app-success") : "bg-white/10"}`}>{closed ? (feedback?.final ? "Closed" : feedback?.session ? "Stage passed" : feedback?.explain ? "Solved" : "Verified") : "In progress"}</span>
           {!closed && !ARENA_TEST_MODE && <WorkTimer attemptId={attempt.attemptId} limitSeconds={challenge.time_limit_minutes * 60} spentAtOpen={attempt.timeSpentSeconds ?? 0} running onTimeUp={timeUp} />}
-          <span className="font-semibold text-app-orange" title={`Solving earns this after you explain your work. A wrong answer lowers your ELO by how wrong it is, up to ${elo}. If the time runs out with nothing submitted, the ticket closes unanswered and costs the full ${elo}.`}>+{elo} / −{elo} ELO</span>
+          <span className="font-semibold text-app-orange" title={`Solving earns this after you explain your work. A wrong answer lowers your ELO by how wrong it is, up to ${elo}. If the time runs out with nothing submitted, the ticket closes unanswered and costs 4.`}>+{elo} / −{elo} ELO</span>
         </span>
       </header>
 
@@ -202,7 +202,7 @@ export function WorkstationShell({ attempt, onClose }: { attempt: PublicAttempt;
               <p className="mt-1 font-lp-body text-[13px] text-app-charcoal">{feedback.message}</p>
               {!feedback.passed && feedback.final && (
                 <p className="mt-1.5 font-lp-body text-[13px] font-semibold text-app-rose" role="status">
-                  {typeof (feedback.careerEloChange ?? feedback.eloChange) === "number" && (feedback.careerEloChange ?? feedback.eloChange)! < 0 ? `Your ELO ${feedback.careerEloChange ?? feedback.eloChange}, ${feedback.timedOut ? "the full value of the ticket, because nothing was submitted" : "based on how much of the answer was wrong"}. ` : ""}
+                  {typeof (feedback.careerEloChange ?? feedback.eloChange) === "number" && (feedback.careerEloChange ?? feedback.eloChange)! < 0 ? `Your ELO ${feedback.careerEloChange ?? feedback.eloChange}, ${feedback.timedOut ? "because time ran out with nothing submitted" : "based on how much of the answer was wrong"}. ` : ""}
                   A submitted answer is final, so this ticket is closed.
                   {feedback.nextAvailableAt && (
                     <>

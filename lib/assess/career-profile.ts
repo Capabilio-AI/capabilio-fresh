@@ -9,7 +9,7 @@ import type { AssessmentResult } from "./types";
 
 export interface EloPoint {
   at: string;
-  source: "ASSESSMENT" | "ARENA";
+  source: "ASSESSMENT" | "ARENA" | "DECAY";
   change: number;
   newRating: number;
 }

@@ -65,9 +65,7 @@ export function InvestigationTool({ attemptId, content, closed, submitting, onSu
     }
   }
 
-  const complete = content.fields.every((f) => (answers[f.key] ?? "").trim() !== "");
 
-  const canSubmit = complete && !(content.noteRequired === true && note.trim() === "");
 
   return (
     <WorkbenchFrame
@@ -77,7 +75,7 @@ export function InvestigationTool({ attemptId, content, closed, submitting, onSu
             <button type="button" onClick={() => run()} disabled={running || !query.trim()} className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] font-semibold hover:bg-[#eceff1] disabled:opacity-40">
               {running ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Play size={14} aria-hidden />} Run query
             </button>
-            <button type="button" onClick={() => onSubmit({ answers, note: note.trim() || undefined })} disabled={submitting || !canSubmit} className={SUBMIT}>
+            <button type="button" onClick={() => onSubmit({ answers, note: note.trim() || undefined })} disabled={submitting} className={SUBMIT}>
               {submitting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Send size={14} aria-hidden />} Submit findings
             </button>
           </>

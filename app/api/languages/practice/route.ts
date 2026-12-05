@@ -54,7 +54,9 @@ export async function POST(request: Request) {
     if (action === "run" || !result.passed) return NextResponse.json({ passed: result.passed, results, note, step: null });
     const service = createServiceClient();
     await recordPracticePass(service, auth.userId, trackKey, lesson, task);
-    const step = await finishStepIfReady(service, auth.userId, track, lesson);
+    // a module challenge is extra practice: there is no lesson step to finish
+    const isModule = track.modules.some((m) => m.key === lesson);
+    const step = isModule ? null : await finishStepIfReady(service, auth.userId, track, lesson);
     return NextResponse.json({ passed: true, results, note, step });
   } catch (e) {
     return failureResponse(e, "lesson_practice_check");

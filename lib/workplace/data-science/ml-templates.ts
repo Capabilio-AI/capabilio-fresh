@@ -122,7 +122,34 @@ const B = {
 };
 const bc = (id: string, texts_: Texts, area: string, difficulty: "easy" | "medium", build: MlTemplate["build"]): MlTemplate => ({ id, title: texts_.title, areas: [area], company: BC, difficulty, minLevel: "fresher", build });
 
+// More businesses for the areas whose files are company neutral (variant/converted, plan/spend/renewed, score/actual, depth/accuracy): the same builder and
+// grader, a different story, so two students rarely read the same request.
+const lead = (company: string, name: string, role: string) => (title: string, scenario: string) => texts(company, { name, title: role }, title, scenario);
+const clinic = lead("Sanjeevani Clinics", "Dr. Anita Menon", "Operations Director");
+const food = lead("Tiffin Trail", "Rohit Sharma", "City Operations Lead");
+const gym = lead("PulseFit Studios", "Sneha Iyer", "Member Experience Manager");
+const learn = lead("Gurukosh Learning", "Kavya Reddy", "Learner Success Lead");
+const bank = lead("Tarangi Credit", "Farah Siddiqui", "Head of Credit Risk");
+type Story = { id: string; area: string; difficulty: "easy" | "medium"; texts: Texts; make: (t: Texts) => MlTemplate["build"] };
+const ab = (t: Texts) => persist((rng) => abSignificance(rng, t));
+const size = (t: Texts) => persist((rng) => sampleSize(rng, t));
+const scale = (t: Texts) => persist((rng) => trainOnlyScaling(rng, t));
+const cut = (t: Texts) => persist((rng) => thresholdMetrics(rng, t));
+const depth = (t: Texts) => persist((rng) => overfitGap(rng, t));
+const STORIES: Story[] = [
+  { id: "ds-clinic-reminder-test", area: "experiment-design", difficulty: "easy", make: ab, texts: clinic("Did the new reminder message bring more patients in?", "Hi, half our patients got the new reminder (B) and half the old one (A). B looks better. Before we change it for everyone, test whether the difference is real.") },
+  { id: "ds-food-offer-test", area: "experiment-design", difficulty: "easy", make: ab, texts: food("Does the new offer banner sell more orders?", "Hello, we showed the new banner (B) to half our visitors and the old one (A) to the rest. Tell me whether B really converts better or if we got lucky.") },
+  { id: "ds-gym-trial-size", area: "experiment-design", difficulty: "medium", make: size, texts: gym("How long should the free-trial test run?", "Hi, we want to try a longer free trial. Before we start, tell me how many visitors and how many days we need to catch the lift below.") },
+  { id: "ds-learn-signup-size", area: "experiment-design", difficulty: "medium", make: size, texts: learn("How big must the sign-up page test be?", "Hello, the team wants to test a shorter sign-up page. Size it so we would notice the change that matters, and say how long it takes.") },
+  { id: "ds-gym-scaling", area: "feature-engineering", difficulty: "medium", make: scale, texts: gym("Prepare renewal features without peeking at new members", "Hi, our renewal model failed on new members because the scaling learnt from them too. Here is past data and a new batch. Prepare both the right way.") },
+  { id: "ds-learn-scaling", area: "feature-engineering", difficulty: "medium", make: scale, texts: learn("Prepare subscription features the way production will see them", "Hello, the new term's learners will be scored by a model trained on last term. Set up the scaling and plan encoding from last term only.") },
+  { id: "ds-clinic-threshold", area: "model-evaluation", difficulty: "easy", make: cut, texts: clinic("What does the no-show model catch at our cut-off?", "Hi, we call every patient scored 0.5 or higher. How many of those calls are right, how many no-shows do we miss, and what changes at a lower cut-off?") },
+  { id: "ds-bank-threshold", area: "model-evaluation", difficulty: "easy", make: cut, texts: bank("How good are our default flags?", "Hello, we review every loan scored 0.5 or above. Before the audit I need the share of flags that are right, what slips through and the workload at a lower cut-off.") },
+  { id: "ds-food-depth", area: "model-evaluation", difficulty: "easy", make: depth, texts: food("Which late-delivery model should we ship?", "Hi, we trained the same tree at twelve depths. The deepest looks great in training. Pick the depth to ship and show how far the deep one over-fits.") },
+];
+
 export const DATA_SCIENCE_ML_TEMPLATES: MlTemplate[] = [
+  ...STORIES.map((s): MlTemplate => ({ id: s.id, title: s.texts.title, areas: [s.area], difficulty: s.difficulty, minLevel: "fresher", build: s.make(s.texts) })),
   bc("ds-bc-ab", B.ab, "experiment-design", "easy", persist((rng) => abSignificance(rng, B.ab))),
   bc("ds-bc-sample-size", B.power, "experiment-design", "medium", persist((rng) => sampleSize(rng, B.power))),
   bc("ds-bc-scaling", B.scaling, "feature-engineering", "medium", persist((rng) => trainOnlyScaling(rng, B.scaling))),

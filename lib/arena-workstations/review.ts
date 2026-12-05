@@ -30,7 +30,16 @@ const answers = (title: string, raw: unknown, labels: Record<string, string>): R
 
 const note = (title: string, v: unknown): ReviewSection[] => (typeof v === "string" && v.trim() ? [{ title, kind: "lines", lines: [v.trim()] }] : []);
 
+/** What the confirmation step shows. An empty answer is allowed, but the learner is told plainly before it is sent. */
 export function reviewSubmission(toolType: string, submission: unknown, content?: unknown): ReviewSection[] {
+  const s = isObj(submission) ? submission : {};
+  const nothing = (toolType === "ml_workspace" && Array.isArray(s.predictions) && s.predictions.length === 0) || (toolType === "sql_workspace" && !String(s.query ?? "").trim()) || (["statistics_workspace", "investigation_workspace"].includes(toolType) && Object.values(isObj(s.answers) ? s.answers : {}).every((v) => !String(v).trim()));
+  const sections = sectionsFor(toolType, submission, content);
+  // a malformed value (not an object) has nothing to show at all
+  return nothing && isObj(submission) ? [{ title: "You have no answer to send", kind: "lines", lines: ["Submitting now will be scored as wrong and will close this ticket."] }, ...sections] : sections;
+}
+
+function sectionsFor(toolType: string, submission: unknown, content?: unknown): ReviewSection[] {
   if (!isObj(submission)) return [];
   const s = submission;
   const labels = labelsOf(content);

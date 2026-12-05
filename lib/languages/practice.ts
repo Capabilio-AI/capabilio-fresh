@@ -2,14 +2,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { untyped } from "@/lib/org/db";
 import { lessonPractice as htmlPractice } from "./html/practice";
 import { lessonPractice as sqlPractice } from "./sql/practice";
+import { modulePractice as htmlModules } from "./html/module-practice";
+import { modulePractice as sqlModules } from "./sql/module-practice";
 import type { HtmlChallenge, SqlChallenge } from "./types";
 
 export { PRACTICE_PASSES_NEEDED, practiceDone } from "./practice-rules";
 
 export type PracticeTask = SqlChallenge | HtmlChallenge;
-const BY_TRACK: Record<string, Record<string, PracticeTask[]>> = { sql: sqlPractice, html: htmlPractice };
+// Lesson tasks and module challenges share one lookup and one pass table; their keys never collide (module-practice.test.ts).
+const BY_TRACK: Record<string, Record<string, PracticeTask[]>> = { sql: { ...sqlPractice, ...sqlModules }, html: { ...htmlPractice, ...htmlModules } };
 
-/** Pure. The graded practice tasks written for a lesson (easy, medium, hard), or none. */
+/** Pure. The graded practice tasks written for a lesson or a module (easy, medium, hard), or none. */
 export const practiceFor = (track: string, lessonKey: string): PracticeTask[] => BY_TRACK[track]?.[lessonKey] ?? [];
 
 export async function loadPracticePasses(service: SupabaseClient, userId: string, track: string, lessonKey: string): Promise<number[]> {

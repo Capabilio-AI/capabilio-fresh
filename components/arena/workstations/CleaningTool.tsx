@@ -194,7 +194,7 @@ export function CleaningTool({ attemptId, content, closed, submitting, onSubmit 
         <span className="text-[13px] font-semibold">Query editor</span>
         <span className="hidden text-[11.5px] text-[var(--pq-muted)] sm:inline">Power Query-style transform steps</span>
         {!closed && (
-          <button type="button" onClick={() => onSubmit({ steps })} disabled={submitting || steps.length === 0 || Boolean(fullError)} className="ml-auto flex items-center gap-1.5 rounded-sm bg-[var(--pq-yellow)] px-3.5 py-1 text-[12.5px] font-semibold hover:brightness-95 disabled:opacity-50">
+          <button type="button" onClick={() => onSubmit({ steps })} disabled={submitting} className="ml-auto flex items-center gap-1.5 rounded-sm bg-[var(--pq-yellow)] px-3.5 py-1 text-[12.5px] font-semibold hover:brightness-95 disabled:opacity-50">
             {submitting && <Loader2 size={13} className="animate-spin" />}
             Close &amp; Load
           </button>

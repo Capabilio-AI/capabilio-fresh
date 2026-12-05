@@ -28,5 +28,8 @@ export function missChange(worth: number, checks: readonly { passed: boolean }[]
   return -Math.max(1, Math.round(worth * failedShare(checks)));
 }
 
+/** Running out of time with nothing submitted costs this much, whatever the difficulty. */
+export const TIMEOUT_PENALTY = 4;
+
 /** What a pass raises the career ELO by: the ticket's own worth on the shared ladder (easy 4, medium 8, hard 12). */
 export const careerPassGain = (difficulty: keyof typeof ARENA_DIFFICULTY_SCALE): number => ARENA_BASE_DELTA * ARENA_DIFFICULTY_SCALE[difficulty];

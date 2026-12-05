@@ -52,7 +52,7 @@ export function CodeTool({ attemptId, content, closed, submitting, onSubmit }: T
     return parsePythonResult(raw);
   }
 
-  async function attempt(cases: unknown[][], done: (outs: CaseOutput[]) => void) {
+  async function attempt(cases: unknown[][], done: (outs: CaseOutput[]) => void, onFail?: () => void) {
     if (status !== "idle") return;
     setError(null);
     setStatus("running");
@@ -60,6 +60,7 @@ export function CodeTool({ attemptId, content, closed, submitting, onSubmit }: T
       done(await runCases(cases));
     } catch (e) {
       setError((e as Error).message);
+      onFail?.();
     } finally {
       setStatus("idle");
     }
@@ -96,7 +97,7 @@ export function CodeTool({ attemptId, content, closed, submitting, onSubmit }: T
           <button type="button" disabled={busy} onClick={() => attempt(content.cases.slice(0, EXAMPLE_COUNT), (outs) => setRows(outs.map((out, i) => ({ args: content.cases[i], expected: content.examples[i].expected, out }))))} className="flex items-center gap-1.5 rounded-lg border border-app-border bg-white px-4 py-2 font-lp-body text-[13px] font-semibold text-app-charcoal disabled:opacity-50">
             {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Play size={14} aria-hidden />} {status === "loading" ? "Starting Python…" : "Run examples"}
           </button>
-          <button type="button" disabled={busy || submitting} onClick={() => attempt(content.cases, (outputs) => onSubmit({ language, outputs, code }))} className="flex items-center gap-1.5 rounded-lg bg-app-charcoal px-4 py-2 font-lp-body text-[13px] font-semibold text-white disabled:opacity-50">
+          <button type="button" disabled={busy || submitting} onClick={() => attempt(content.cases, (outputs) => onSubmit({ language, outputs, code }), () => onSubmit({ language, outputs: [], code }))} className="flex items-center gap-1.5 rounded-lg bg-app-charcoal px-4 py-2 font-lp-body text-[13px] font-semibold text-white disabled:opacity-50">
             {submitting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Send size={14} aria-hidden />} Submit
           </button>
           {status === "loading" && <span className="font-lp-body text-[12px] text-app-muted">The first Python start can take a few seconds.</span>}

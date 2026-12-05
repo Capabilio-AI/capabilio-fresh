@@ -124,16 +124,25 @@ export function MlTool({ attemptId, content, closed, submitting, onSubmit }: Too
     }
   }
 
+  /**
+   * Submit always counts. Code that fails, or no usable `predictions`, is sent as no predictions and scored as it stands. The one exception is Python
+   * itself failing to start: that is our fault, so nothing is sent and nothing is scored.
+   */
   async function submitPredictions() {
     setError(null);
     try {
       const r = await ensureRunner();
-      const res = await r.run(code);
-      if (res.error) return setError(`Your code stopped with an error, fix it first:\n${res.error}`);
-      const exported = await r.run("import json as _json\n_submission = _json.dumps([int(x) for x in predictions])");
-      if (exported.error) return setError("Could not read `predictions`. Set it to a list of 0 and 1, one per row of test.csv.");
-      const raw = await r.value("_submission");
-      onSubmit({ predictions: raw ? (JSON.parse(raw) as number[]) : [], code });
+      setStatus("running");
+      let predictions: number[] = [];
+      try {
+        const res = await r.run(code);
+        const exported = res.error ? null : await r.run("import json as _json\n_submission = _json.dumps([int(x) for x in predictions])");
+        const raw = exported && !exported.error ? await r.value("_submission") : null;
+        predictions = raw ? (JSON.parse(raw) as number[]) : [];
+      } catch {
+        predictions = []; // the learner's code ran too long or broke the kernel
+      }
+      onSubmit({ predictions, code });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -142,7 +151,6 @@ export function MlTool({ attemptId, content, closed, submitting, onSubmit }: Too
   }
 
   const busy = status !== "idle";
-  const complete = content.fields.every((f) => (answers[f.key] ?? "").trim() !== "");
   const file = content.files.find((f) => f.name === tab);
   const data = file ? profileCsv(file.text) : null;
   const num = (n: number | undefined) => (n === undefined ? "" : String(Math.round(n * 100) / 100));
@@ -161,7 +169,7 @@ export function MlTool({ attemptId, content, closed, submitting, onSubmit }: Too
             <button type="button" className={TOOL} title="Restart the kernel: variables are cleared" onClick={restart}><RotateCcw size={14} aria-hidden /> Restart</button>
             <span className="ml-auto text-[12px] text-[#616161]">{content.maxSubmissions} tries</span>
             {content.kind === "predict" && <button type="button" className={`${TOOL} border border-[var(--jp-line)]!`} onClick={() => void checkWork()} disabled={submitting || busy}>Check my work</button>}
-            <button type="button" onClick={() => (content.kind === "predict" ? submitPredictions() : onSubmit({ answers, code }))} disabled={submitting || busy || (content.kind === "numbers" && !complete)} className="inline-flex items-center gap-1.5 rounded-md bg-app-charcoal px-4 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-50">
+            <button type="button" onClick={() => (content.kind === "predict" ? submitPredictions() : onSubmit({ answers, code }))} disabled={submitting || busy} className="inline-flex items-center gap-1.5 rounded-md bg-app-charcoal px-4 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-50">
               {submitting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Send size={14} aria-hidden />} Submit
             </button>
           </>

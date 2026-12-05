@@ -32,6 +32,10 @@
       "schedule": "40 4 * * *"
     },
     {
+      "path": "/api/cron/elo-decay",
+      "schedule": "30 20 * * *"
+    },
+    {
       "path": "/api/cron/crt-cycles",
       "schedule": "45 5 * * *"
     }

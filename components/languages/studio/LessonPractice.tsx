@@ -19,7 +19,7 @@ type Outcome = { kind: "run" | "submit"; passed: boolean; rows: Row[]; pages: Pa
 const LEVEL = ["Easy", "Medium", "Hard"];
 
 /** The graded practice for a SQL or HTML lesson: three tasks, easy to hard. SQL is checked on the shown rows and on rows the student cannot see; a page is checked against its requirements. The server records the passes. */
-export function LessonPractice({ track, lessonKey, step, onStep }: { track: string; lessonKey: string; step: StepState; onStep: (s: StepState) => void }) {
+export function LessonPractice({ track, lessonKey, step, onStep }: { track: string; lessonKey: string; step?: StepState; onStep?: (s: StepState) => void }) {
   const [load, setLoad] = useState<Load>({ s: "loading" });
   const [at, setAt] = useState(0);
   const [codes, setCodes] = useState<Record<number, string>>({});
@@ -36,7 +36,7 @@ export function LessonPractice({ track, lessonKey, step, onStep }: { track: stri
   }, [track, lessonKey]);
 
   if (load.s === "loading") return <p role="status" className="flex items-center gap-2 px-1 py-4 text-[14px] text-[var(--m-muted)]"><Loader2 size={15} aria-hidden className="animate-spin" />Getting the practice tasks…</p>;
-  if (load.s !== "ready") return <p role="alert" className="rounded-2xl bg-[var(--m-ground)] p-4 text-[14.5px] text-[var(--m-ink)]">{load.s === "error" ? "The practice tasks could not be loaded. Reload the page to try again." : "This lesson has no practice tasks."}</p>;
+  if (load.s !== "ready") return <p role="alert" className="rounded-2xl bg-[var(--m-ground)] p-4 text-[14.5px] text-[var(--m-ink)]">{load.s === "error" ? "The practice tasks could not be loaded. Reload the page to try again." : "There are no practice tasks here yet."}</p>;
 
   const task = load.tasks[at];
   const code = codes[at] ?? task.starter;
@@ -52,7 +52,7 @@ export function LessonPractice({ track, lessonKey, step, onStep }: { track: stri
       const res2 = body.results ?? [];
       setOutcome({ kind: action, passed: Boolean(body.passed), rows: task.kind === "sql" ? (res2 as Row[]) : [], pages: task.kind === "html" ? (res2 as PageRow[]) : [], note: body.note ?? null });
       if (action === "submit" && body.passed) setLoad((l) => (l.s === "ready" ? { ...l, passed: [...new Set([...l.passed, at])] } : l));
-      if (body.step) onStep(body.step);
+      if (body.step) onStep?.(body.step);
     } catch { setOutcome({ message: "Could not reach the checker. Check your connection and try again." }); } finally { setBusy(null); }
   }
 
@@ -64,7 +64,7 @@ export function LessonPractice({ track, lessonKey, step, onStep }: { track: stri
             {passedSet.has(i) && <CheckCircle2 size={13} aria-label="Passed" />}{LEVEL[i] ?? `Task ${i + 1}`}
           </button>
         ))}
-        <span className="ss-num ml-auto text-[12.5px] font-bold text-[var(--m-muted)]">{Math.min(passedSet.size, need)}/{need} passed to finish</span>
+        <span className="ss-num ml-auto text-[12.5px] font-bold text-[var(--m-muted)]">{step ? `${Math.min(passedSet.size, need)}/${need} passed to finish` : `${passedSet.size}/${load.tasks.length} solved`}</span>
       </div>
       <div className="flex gap-3 rounded-2xl bg-[var(--m-ground)] p-4">
         <ClipboardList size={20} aria-hidden className="mt-0.5 shrink-0 text-[var(--m-accent-ink)]" />
@@ -100,12 +100,12 @@ export function LessonPractice({ track, lessonKey, step, onStep }: { track: stri
         <button type="button" onClick={() => void send("run")} disabled={busy !== null || code.trim() === ""} className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--m-rule)] px-4 py-2 text-[13.5px] font-bold disabled:opacity-50">{busy === "run" ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Play size={14} aria-hidden />}{task.kind === "sql" ? "Run on the shown rows" : "Check my page"}</button>
         <button type="button" onClick={() => void send("submit")} disabled={busy !== null || code.trim() === ""} className="inline-flex items-center gap-1.5 rounded-lg bg-[#17784a] px-4 py-2 text-[13.5px] font-bold text-white disabled:opacity-50">{busy === "submit" ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Send size={14} aria-hidden />}Submit for checking</button>
       </div>
-      {passedSet.has(at) && !outcome && <p role="status" className="flex items-center gap-2 text-[14.5px] font-bold text-[#0f5132]"><CheckCircle2 size={16} aria-hidden />You passed this task.{step.complete ? " This step is complete." : ""}</p>}
+      {passedSet.has(at) && !outcome && <p role="status" className="flex items-center gap-2 text-[14.5px] font-bold text-[#0f5132]"><CheckCircle2 size={16} aria-hidden />You passed this task.{step?.complete ? " This step is complete." : ""}</p>}
       {outcome && "message" in outcome && <p role="alert" className="text-[14px] font-semibold text-red-700">{outcome.message}</p>}
       {outcome && "rows" in outcome && (
         <div role="status" className="flex flex-col gap-3">
-          {outcome.kind === "submit" && task.kind === "sql" && <p className="flex items-center gap-2 text-[15px] font-bold" style={{ color: outcome.passed ? "#17784a" : "#b91c1c" }}>{outcome.passed ? <CheckCircle2 size={18} aria-hidden /> : <XCircle size={18} aria-hidden />}{outcome.passed ? `Every check passed.${step.complete ? " This step is complete." : ""}` : `${outcome.rows.filter((r) => r.passed).length} of ${outcome.rows.length} checks passed.`}</p>}
-          {task.kind === "html" && <p className="flex items-center gap-2 text-[15px] font-bold" style={{ color: outcome.pages.every((r) => r.passed) ? "#17784a" : "#b91c1c" }}>{outcome.pages.every((r) => r.passed) ? <CheckCircle2 size={18} aria-hidden /> : <XCircle size={18} aria-hidden />}{outcome.pages.filter((r) => r.passed).length} of {outcome.pages.length} requirements met.{outcome.passed && outcome.kind === "submit" && step.complete ? " This step is complete." : ""}{outcome.note ? ` ${outcome.note}` : ""}</p>}
+          {outcome.kind === "submit" && task.kind === "sql" && <p className="flex items-center gap-2 text-[15px] font-bold" style={{ color: outcome.passed ? "#17784a" : "#b91c1c" }}>{outcome.passed ? <CheckCircle2 size={18} aria-hidden /> : <XCircle size={18} aria-hidden />}{outcome.passed ? `Every check passed.${step?.complete ? " This step is complete." : ""}` : `${outcome.rows.filter((r) => r.passed).length} of ${outcome.rows.length} checks passed.`}</p>}
+          {task.kind === "html" && <p className="flex items-center gap-2 text-[15px] font-bold" style={{ color: outcome.pages.every((r) => r.passed) ? "#17784a" : "#b91c1c" }}>{outcome.pages.every((r) => r.passed) ? <CheckCircle2 size={18} aria-hidden /> : <XCircle size={18} aria-hidden />}{outcome.pages.filter((r) => r.passed).length} of {outcome.pages.length} requirements met.{outcome.passed && outcome.kind === "submit" && step?.complete ? " This step is complete." : ""}{outcome.note ? ` ${outcome.note}` : ""}</p>}
           {outcome.rows.map((r) => (
             <div key={r.index} className="flex flex-col gap-2 rounded-xl border border-[var(--m-rule)] p-3 text-[13px]">
               <p className="flex items-center gap-1.5 font-bold" style={{ color: r.passed ? "#17784a" : "#b91c1c" }}>{r.passed ? <CheckCircle2 size={14} aria-hidden /> : <XCircle size={14} aria-hidden />}{r.hidden ? `Hidden check ${r.index}` : "On the rows shown"} {r.passed ? "passed" : "failed"}</p>

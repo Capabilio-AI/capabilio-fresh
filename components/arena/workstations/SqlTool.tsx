@@ -178,7 +178,7 @@ export function SqlTool({ attemptId, content, closed, submitting, onSubmit }: To
                 {running ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} fill="currentColor" />}
                 {script ? "Run script" : "Run"}
               </button>
-              <button type="button" onClick={() => onSubmit({ query, note: note.trim() || undefined })} disabled={submitting || !query.trim()} className="ml-auto flex items-center gap-1.5 rounded bg-white px-3 py-1 font-lp-body text-[12px] font-semibold text-app-charcoal hover:bg-white/90 disabled:opacity-50">
+              <button type="button" onClick={() => onSubmit({ query, note: note.trim() || undefined })} disabled={submitting} className="ml-auto flex items-center gap-1.5 rounded bg-white px-3 py-1 font-lp-body text-[12px] font-semibold text-app-charcoal hover:bg-white/90 disabled:opacity-50">
                 {submitting ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
                 {script ? "Submit script" : "Submit query"}
               </button>
