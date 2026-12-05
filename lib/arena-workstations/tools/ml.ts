@@ -38,7 +38,10 @@ const challenge = (ctx: GenerationContext, draft: MlDraft, model: string, provid
 
 function fromTemplates(ctx: GenerationContext): GeneratedChallenge {
   const areaKey = ctx.areaKey ?? "model-training";
-  for (const tier of templateTiers([...ML_TEMPLATES, ...ML_ENGINEER_TEMPLATES, ...DATA_SCIENCE_ML_TEMPLATES, ...ANALYST_PYTHON_TEMPLATES], { difficulty: ctx.difficulty, level: ctx.level ?? "fresher", areaKey })) {
+  const all = [...ML_TEMPLATES, ...ML_ENGINEER_TEMPLATES, ...DATA_SCIENCE_ML_TEMPLATES, ...ANALYST_PYTHON_TEMPLATES];
+  // inside a connected project, keep to the project's company whenever it has a ticket for this area
+  const theirs = ctx.project ? all.filter((t) => t.company === ctx.project && t.areas.includes(areaKey)) : [];
+  for (const tier of templateTiers(theirs.length ? theirs : all, { difficulty: ctx.difficulty, level: ctx.level ?? "fresher", areaKey })) {
     const fresh = tier.filter((t) => !ctx.avoidTitles.includes(t.title));
     const pool = fresh.length ? fresh : tier;
     const rng = makeRng(ctx.ticketSeed ?? hashSeed("ml"));

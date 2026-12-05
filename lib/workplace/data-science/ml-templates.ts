@@ -106,7 +106,29 @@ const MORE: { id: string; difficulty: "easy" | "medium"; spec: ReturnType<typeof
   },
 ];
 
+// The same company as the statistics and storytelling tickets (lib/workplace/worlds/brightcart.ts), so a Proof Session reads as one project.
+const BC = "BrightCart";
+const at = (requester: Texts["requester"], title: string, scenario: string) => texts(BC, requester, title, scenario);
+const PM = { name: "Nikhil Bansal", title: "Product Manager" };
+const CRM = { name: "Sneha Iyer", title: "Customer Retention Lead" };
+const REPEAT_SPEC = spec("customer", "customer_id", "reordered", "the customer ordered again within a month", 0.42, [num("orders_last_90_days", 0, 15, 2.7), num("avg_order_value", 150, 4000, 0.7, "float"), num("days_since_last_order", 1, 90, -2.2), num("late_deliveries", 0, 5, -1.5, "int", 0.04), cat("signup_channel", [["app", 55, 0.4], ["web", 45, -0.3]]), cat("city_tier", [["tier1", 40, 0.1], ["tier2", 35, 0], ["tier3", 25, -0.1]])]);
+const B = {
+  ab: at(PM, "BrightCart: did the new checkout button lift conversion?", "Hi, BrightCart ran a one-tap checkout (B) against the current page (A) for two weeks. B looks ahead on the dashboard. Test it properly before we roll it out to the whole store."),
+  power: at(PM, "BrightCart: how long must the free-delivery test run?", "Hello, leadership wants a date for the free-delivery banner result on BrightCart. We only care about a lift of at least the amount below; size the test to catch it 80% of the time."),
+  scaling: at(CRM, "BrightCart: prepare membership features the way production sees them", "Hi, our last retention model looked fine offline and drifted at once because the scaler saw new customers. Here is the history to learn from and a new batch to score. Set the preparation up correctly."),
+  repeat: at(CRM, "BrightCart: who will order again this month?", "Hello, we can send a coupon to only some customers. Using past customers, predict who will order again, and give me the call for each customer in the new list."),
+  threshold: at(CRM, "BrightCart: what does the order-risk model catch at our cut-off?", "Hi, the order-risk model scores every order and we review anything at 0.5 or more. Tell me how many reviews are right, what we miss and how busy the team would be at a lower cut-off."),
+  overfit: at(CRM, "BrightCart: which tree depth should we ship?", "Hello, the same model was trained at twelve depths for BrightCart. The deepest looks best on training data. Tell me which depth to ship and how much the deep one is over-fitting."),
+};
+const bc = (id: string, texts_: Texts, area: string, difficulty: "easy" | "medium", build: MlTemplate["build"]): MlTemplate => ({ id, title: texts_.title, areas: [area], company: BC, difficulty, minLevel: "fresher", build });
+
 export const DATA_SCIENCE_ML_TEMPLATES: MlTemplate[] = [
+  bc("ds-bc-ab", B.ab, "experiment-design", "easy", persist((rng) => abSignificance(rng, B.ab))),
+  bc("ds-bc-sample-size", B.power, "experiment-design", "medium", persist((rng) => sampleSize(rng, B.power))),
+  bc("ds-bc-scaling", B.scaling, "feature-engineering", "medium", persist((rng) => trainOnlyScaling(rng, B.scaling))),
+  bc("ds-bc-repeat-purchase", B.repeat, "model-building", "easy", persist((rng) => buildPredict(REPEAT_SPEC, rng, "easy", B.repeat))),
+  bc("ds-bc-threshold", B.threshold, "model-evaluation", "easy", persist((rng) => thresholdMetrics(rng, B.threshold))),
+  bc("ds-bc-overfit", B.overfit, "model-evaluation", "easy", persist((rng) => overfitGap(rng, B.overfit))),
   ...MORE.map((m): MlTemplate => ({ id: m.id, title: m.texts.title, areas: ["model-building"], difficulty: m.difficulty, minLevel: "fresher", build: persist((rng) => buildPredict(m.spec, rng, m.difficulty, m.texts)) })),
   { id: "ds-ab-significance", title: T.ab.title, areas: ["experiment-design"], difficulty: "easy", minLevel: "fresher", build: persist((rng) => abSignificance(rng, T.ab)) },
   { id: "ds-sample-size", title: T.power.title, areas: ["experiment-design"], difficulty: "medium", minLevel: "fresher", build: persist((rng) => sampleSize(rng, T.power)) },
