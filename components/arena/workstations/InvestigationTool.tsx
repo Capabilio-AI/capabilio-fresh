@@ -83,7 +83,7 @@ export function InvestigationTool({ attemptId, content, closed, submitting, onSu
           </>
         )
       }
-      explorerLabel="Tables"
+      explorerLabel="The company's data"
       explorer={content.tables.map((t) => {
         const open = openTable === t.name;
         return (
