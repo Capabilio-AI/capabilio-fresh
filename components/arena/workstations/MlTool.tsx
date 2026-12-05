@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { FileText, Loader2, Play, Plus, RotateCcw, SkipForward, Trash2, Send } from "lucide-react";
+import { Download, FileText, Loader2, NotebookPen, Play, Plus, RotateCcw, SkipForward, Trash2, Send } from "lucide-react";
 import { PythonRunner } from "@/lib/arena-runtime/client/python-runner";
 import type { MlContent } from "@/lib/workplace/ml/tickets";
 import { useDraft, type ToolProps } from "./useDraft";
+import { profileCsv } from "@/lib/workplace/ml/profile";
+import { selfCheck, trainingShare, type SelfCheck } from "@/lib/workplace/ml/self-check";
 
 const PACKAGES = ["numpy", "pandas", "scikit-learn"];
 const CELL_TIMEOUT_MS = 60_000;
@@ -28,6 +30,9 @@ export function MlTool({ attemptId, content, closed, submitting, onSubmit }: Too
   const [kernelUp, setKernelUp] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "running">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [checks, setChecks] = useState<SelfCheck[] | null>(null);
+  /** the open editor tab: the notebook, or one of the ticket's files */
+  const [tab, setTab] = useState<string>("notebook");
   const runner = useRef<PythonRunner | null>(null);
   const code = cells.join("\n\n");
 
@@ -100,6 +105,25 @@ export function MlTool({ attemptId, content, closed, submitting, onSubmit }: Too
     }
   }
 
+  /** Runs the notebook and reviews the learner's own list. Nothing is sent and no try is used. */
+  async function checkWork() {
+    setError(null);
+    setChecks(null);
+    try {
+      const r = await ensureRunner();
+      setStatus("running");
+      const res = await r.run(code);
+      if (res.error) return setError(`Your code stopped with an error, fix it first:\n${res.error}`);
+      const exported = await r.run("import json as _json\n_check = _json.dumps([int(x) for x in predictions])");
+      const raw = exported.error ? null : await r.value("_check");
+      setChecks(selfCheck(raw ? (JSON.parse(raw) as number[]) : null, content.expectedPredictions ?? 0, trainingShare(content.files, profileCsv)));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setStatus("idle");
+    }
+  }
+
   async function submitPredictions() {
     setError(null);
     try {
@@ -119,37 +143,69 @@ export function MlTool({ attemptId, content, closed, submitting, onSubmit }: Too
 
   const busy = status !== "idle";
   const complete = content.fields.every((f) => (answers[f.key] ?? "").trim() !== "");
+  const file = content.files.find((f) => f.name === tab);
+  const data = file ? profileCsv(file.text) : null;
+  const num = (n: number | undefined) => (n === undefined ? "" : String(Math.round(n * 100) / 100));
+  const TOOL = "flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[12.5px] font-semibold hover:bg-[#eceff1] disabled:opacity-40";
+  const SIDE = "flex w-full items-center gap-2 px-3 py-1.5 text-left font-lp-mono text-[12px]";
   const kernel = status === "loading" ? "Starting Python…" : status === "running" ? "Busy" : kernelUp ? "Idle" : "Not started";
 
   return (
-    <div className="flex flex-col gap-4">
-      <div style={JUP} className="overflow-hidden rounded-lg border border-[var(--jp-line)] bg-white text-[var(--jp-ink)] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.25)]">
-        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--jp-line)] bg-[#fafafa] px-3 py-1.5">
-          <span className="text-[13px] font-semibold">notebook.ipynb</span>
-          {!closed && (
-            <div className="ml-3 flex items-center gap-1" role="toolbar" aria-label="Notebook actions">
-              <button type="button" title="Add a code cell below" disabled={cells.length >= MAX_CELLS} onClick={() => { setCells([...cells.slice(0, active + 1), "", ...cells.slice(active + 1)]); setActive(active + 1); }} className="flex items-center gap-1 rounded-sm border border-[var(--jp-line)] bg-white px-2 py-1 text-[12px] hover:bg-[#f0f0f0] disabled:opacity-40"><Plus size={13} aria-hidden /> Cell</button>
-              <button type="button" title="Run this cell (Shift+Enter)" disabled={busy} onClick={() => run([active])} className="flex items-center gap-1 rounded-sm border border-[var(--jp-line)] bg-white px-2 py-1 text-[12px] hover:bg-[#f0f0f0] disabled:opacity-40">{busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Play size={13} aria-hidden />} Run</button>
-              <button type="button" title="Run every cell from the top" disabled={busy} onClick={() => run(cells.map((_, i) => i))} className="flex items-center gap-1 rounded-sm border border-[var(--jp-line)] bg-white px-2 py-1 text-[12px] hover:bg-[#f0f0f0] disabled:opacity-40"><SkipForward size={13} aria-hidden /> Run all</button>
-              <button type="button" title="Restart the kernel: variables are cleared" onClick={restart} className="flex items-center gap-1 rounded-sm border border-[var(--jp-line)] bg-white px-2 py-1 text-[12px] hover:bg-[#f0f0f0]"><RotateCcw size={13} aria-hidden /> Restart</button>
-            </div>
-          )}
-          <span className="ml-auto flex items-center gap-2 text-[11.5px] text-[#616161]">
-            <span className={`h-2 w-2 rounded-full ${status === "idle" ? (kernelUp ? "bg-[#43a047]" : "bg-[#bdbdbd]") : "bg-[#fb8c00]"}`} aria-hidden />
-            Python 3 (Pyodide) · {kernel}
-          </span>
-        </div>
+    <div style={JUP} className="flex min-h-[560px] flex-1 flex-col overflow-hidden rounded-lg border border-[var(--jp-line)]! bg-white text-[var(--jp-ink)]">
+      <div className="flex flex-wrap items-center gap-1 border-b border-[var(--jp-line)]! bg-[#fafafa] px-2 py-1" role="toolbar" aria-label="Notebook actions">
+        {!closed && (
+          <>
+            <button type="button" className={TOOL} title="Add a code cell below" disabled={cells.length >= MAX_CELLS} onClick={() => { setTab("notebook"); setCells([...cells.slice(0, active + 1), "", ...cells.slice(active + 1)]); setActive(active + 1); }}><Plus size={14} aria-hidden /> Cell</button>
+            <button type="button" className={TOOL} title="Run this cell (Shift+Enter)" disabled={busy} onClick={() => run([active])}>{busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Play size={14} aria-hidden />} Run</button>
+            <button type="button" className={TOOL} title="Run every cell from the top" disabled={busy} onClick={() => run(cells.map((_, i) => i))}><SkipForward size={14} aria-hidden /> Run all</button>
+            <button type="button" className={TOOL} title="Restart the kernel: variables are cleared" onClick={restart}><RotateCcw size={14} aria-hidden /> Restart</button>
+            <span className="ml-auto text-[12px] text-[#616161]">{content.maxSubmissions} tries</span>
+            {content.kind === "predict" && <button type="button" className={`${TOOL} border border-[var(--jp-line)]!`} onClick={() => void checkWork()} disabled={submitting || busy}>Check my work</button>}
+            <button type="button" onClick={() => (content.kind === "predict" ? submitPredictions() : onSubmit({ answers, code }))} disabled={submitting || busy || (content.kind === "numbers" && !complete)} className="inline-flex items-center gap-1.5 rounded-md bg-app-charcoal px-4 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-50">
+              {submitting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Send size={14} aria-hidden />} Submit
+            </button>
+          </>
+        )}
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--jp-line)] px-3 py-1.5">
-          {content.files.map((f) => (
-            <span key={f.name} className="flex items-center gap-1.5 rounded-sm border border-[var(--jp-line)] bg-[#fafafa] px-2 py-0.5 font-lp-mono text-[11.5px]" title={`${f.text.split("\n").length - 1} rows`}>
-              <FileText size={12} aria-hidden /> {f.name}
-            </span>
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <nav aria-label="Files" className="shrink-0 border-b border-[var(--jp-line)]! bg-[#f7f7f7] py-2 md:w-[180px] md:border-b-0 md:border-r">
+          <p className="px-3 pb-1 text-[11px] font-bold text-[#616161]">FILES</p>
+          {["notebook", ...content.files.map((f) => f.name)].map((name) => (
+            <button key={name} type="button" aria-current={tab === name || undefined} onClick={() => setTab(name)} className={`${SIDE} ${tab === name ? "bg-[#e3f2fd] font-bold" : "hover:bg-[#eeeeee]"}`}>
+              {name === "notebook" ? <NotebookPen size={13} aria-hidden /> : <FileText size={13} aria-hidden />}{name === "notebook" ? "notebook.ipynb" : name}
+            </button>
           ))}
-          <span className="text-[11.5px] text-[#616161]">Files sit next to the notebook, so pd.read_csv(&quot;name.csv&quot;) works. {content.maxSubmissions} tries.</span>
-        </div>
+        </nav>
 
-        <ol className="flex flex-col gap-3 px-3 py-4">
+        <div className="flex min-w-0 flex-1 flex-col">
+          {error && <p role="alert" className="whitespace-pre-wrap border-b border-[var(--jp-line)]! bg-[#fdecea] px-4 py-2 text-[13px] text-[#b71c1c]">{error}</p>}
+          {file && data ? (
+            <section aria-label={`Data in ${file.name}`} className="flex min-h-0 flex-1 flex-col">
+              <div className="flex items-center gap-4 px-3 py-2 text-[12px]">
+                <strong>{data.rows.length} rows × {data.columns.length} columns</strong>
+                <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(file.text)}`} download={file.name} className="flex items-center gap-1 font-bold underline"><Download size={12} aria-hidden />Download</a>
+              </div>
+              <div className="min-h-0 flex-1 overflow-auto">
+                <table className="w-full border-collapse font-lp-mono text-[12px]">
+                  <thead className="sticky top-0 bg-[#f7f7f7] text-left align-top">
+                    <tr>{data.columns.map((c) => (
+                      <th key={c.name} className="border-b border-r border-[var(--jp-line)]! px-2.5 py-1.5">
+                        {c.name}
+                        <span className="block font-normal text-[#616161]">{c.kind === "number" ? `${num(c.min)} to ${num(c.max)}` : `${c.distinct} different`}</span>
+                        <span className={`block font-normal ${c.missing ? "text-[#b71c1c]" : "text-[#616161]"}`}>{c.missing} missing</span>
+                      </th>
+                    ))}</tr>
+                  </thead>
+                  <tbody>{data.rows.slice(0, 200).map((r, i) => (
+                    <tr key={i} className="even:bg-[#fafafa]">{data.columns.map((c, j) => <td key={c.name} className="whitespace-nowrap border-r border-[var(--jp-line)]! px-2.5 py-1">{r[j] || <span className="text-[#b71c1c]">empty</span>}</td>)}</tr>
+                  ))}</tbody>
+                </table>
+                {data.rows.length > 200 && <p className="px-3 py-1.5 text-[11.5px] text-[#616161]">First 200 rows shown.</p>}
+              </div>
+            </section>
+          ) : (
+        <ol className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-4">
           {cells.map((src, i) => {
             const out = outputs[i];
             return (
@@ -187,31 +243,33 @@ export function MlTool({ attemptId, content, closed, submitting, onSubmit }: Too
             );
           })}
         </ol>
-        {status === "loading" && <p className="border-t border-[var(--jp-line)] px-3 py-1.5 text-[12px] text-[#616161]">The first start downloads Python and its libraries, which can take a minute.</p>}
-      </div>
-      {error && <p role="alert" className="whitespace-pre-wrap rounded-lg bg-app-rose-container px-4 py-2.5 font-lp-body text-[13px] text-app-rose">{error}</p>}
+          )}
 
-      <section aria-labelledby="ml-submit-h" className="rounded-xl border border-app-border bg-white p-5">
-        <h3 id="ml-submit-h" className="font-lp-display text-[18px] font-bold text-app-charcoal">{content.kind === "predict" ? "Your predictions" : "Your numbers"}</h3>
-        {content.kind === "predict" ? (
-          <p className="mt-0.5 font-lp-body text-[12.5px] text-app-muted">Set <code className="font-lp-mono">predictions</code> to a list of 0 and 1, one per row of test.csv, in the same order. Submitting runs your notebook first and reads that list.</p>
-        ) : (
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {content.fields.map((f) => (
-              <label key={f.key} className="block font-lp-body text-[13px] font-semibold text-app-charcoal">
-                {f.label}
-                {f.help && <span className="mt-0.5 block text-[12px] font-normal text-app-muted">{f.help}</span>}
-                <input value={answers[f.key] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })} disabled={closed} inputMode="decimal" maxLength={40} className={FIELD} />
-              </label>
-            ))}
-          </div>
-        )}
-        {!closed && (
-          <button type="button" onClick={() => (content.kind === "predict" ? submitPredictions() : onSubmit({ answers, code }))} disabled={submitting || busy || (content.kind === "numbers" && !complete)} className="mt-4 flex items-center gap-1.5 rounded-lg bg-app-charcoal px-4 py-2 font-lp-body text-[13px] font-semibold text-white disabled:opacity-50">
-            {submitting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Send size={14} aria-hidden />} Submit
-          </button>
-        )}
-      </section>
+          {checks && (
+            <ul role="status" aria-label="Your work, checked" className="border-t border-[var(--jp-line)]! bg-[#fafafa] px-4 py-2 text-[12.5px]">
+              {checks.map((c) => <li key={c.label}><strong className={c.ok ? "text-[#17784a]" : "text-[#b71c1c]"}>{c.ok ? "✓" : "!"}</strong> {c.label} <span className="text-[#616161]">({c.detail})</span></li>)}
+              <li className="text-[#616161]">These checks do not tell you whether the predictions are right.</li>
+            </ul>
+          )}
+          {content.kind === "numbers" && (
+            <section aria-label="Your numbers" className="grid gap-3 border-t border-[var(--jp-line)]! bg-[#fafafa] px-4 py-3 md:grid-cols-2">
+              {content.fields.map((f) => (
+                <label key={f.key} className="block font-lp-body text-[12.5px] font-semibold text-app-charcoal">
+                  {f.label}
+                  {f.help && <span className="block text-[11.5px] font-normal text-app-muted">{f.help}</span>}
+                  <input value={answers[f.key] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })} disabled={closed} inputMode="decimal" maxLength={40} className={FIELD} />
+                </label>
+              ))}
+            </section>
+          )}
+        </div>
+      </div>
+
+      <footer className="flex flex-wrap items-center gap-3 border-t border-[var(--jp-line)]! bg-[#fafafa] px-3 py-1 text-[11.5px] text-[#616161]">
+        <span className="flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${status === "idle" ? (kernelUp ? "bg-[#43a047]" : "bg-[#bdbdbd]") : "bg-[#fb8c00]"}`} aria-hidden />Python 3 · {kernel}</span>
+        {status === "loading" && <span>The first start downloads Python, which can take a minute.</span>}
+        <span className="ml-auto">{content.kind === "predict" ? "Submit sends your `predictions` list: 0 or 1 for each row of test.csv." : "Fill every number, then Submit."}</span>
+      </footer>
     </div>
   );
 }

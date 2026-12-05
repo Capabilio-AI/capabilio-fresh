@@ -6,10 +6,11 @@ import type { SqlResult } from "@/lib/arena-workstations/engines/sql-runner";
 import type { InvestigationContent } from "@/lib/arena-workstations/tools/investigation";
 import type { AnswerField } from "@/lib/workplace/investigate/types";
 import { ResultView } from "./ResultView";
+import { SIDE_ITEM, SUBMIT, WorkbenchFrame } from "./WorkbenchFrame";
 import { useDraft, type ToolProps } from "./useDraft";
 
 const STARTER = "-- Explore the company's data. Nothing here is graded; run as many queries as you like (Ctrl/⌘ + Enter).\n-- Your findings below are what gets graded.\n\n";
-const FIELD = "mt-1.5 w-full rounded-lg border border-app-border bg-white px-3 py-2 font-lp-body text-[13.5px] font-normal text-app-charcoal outline-none focus:ring-2 focus:ring-app-charcoal/15";
+const FIELD = "mt-1.5 w-full rounded-lg border border-[#cfcfcf]! bg-white px-3 py-2 font-lp-body text-[13.5px] font-normal text-app-charcoal outline-none focus:ring-2 focus:ring-app-charcoal/15";
 
 function Field({ field, value, onChange, disabled }: { field: AnswerField; value: string; onChange: (v: string) => void; disabled: boolean }) {
   return (
@@ -66,78 +67,63 @@ export function InvestigationTool({ attemptId, content, closed, submitting, onSu
 
   const complete = content.fields.every((f) => (answers[f.key] ?? "").trim() !== "");
 
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-4 lg:flex-row">
-        <aside className="shrink-0 lg:w-[240px]">
-          <h3 className="flex items-center gap-1.5 font-lp-body text-[12px] font-semibold text-app-charcoal"><Table2 size={13} aria-hidden /> The company&apos;s data</h3>
-          <div className="mt-2 flex flex-col gap-2">
-            {content.tables.map((t) => {
-              const open = openTable === t.name;
-              return (
-                <div key={t.name} className="rounded-lg border border-app-border bg-white">
-                  <button type="button" aria-expanded={open} onClick={() => setOpenTable(open ? null : t.name)} className="flex w-full items-center justify-between px-3 py-2 text-left font-lp-mono text-[12.5px] font-semibold text-app-charcoal">
-                    {t.name}
-                    <span className="flex items-center gap-2 font-normal text-app-muted">{t.rows.length}<ChevronDown size={14} className={open ? "rotate-180" : ""} aria-hidden /></span>
-                  </button>
-                  {open && (
-                    <div className="border-t border-app-border px-3 pb-3 pt-2">
-                      <ul className="flex flex-col gap-1">
-                        {t.columns.map((c) => (
-                          <li key={c.name} className="flex items-baseline justify-between gap-2 font-lp-mono text-[11.5px]" title={c.description}>
-                            <span className="text-app-charcoal">{c.name}</span>
-                            <span className="text-app-muted">{c.type}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <button type="button" onClick={() => { const sql = `SELECT * FROM ${t.name} LIMIT 20;`; setQuery(sql); run(sql); }} className="mt-2.5 font-lp-mono text-[11px] font-semibold text-app-blue hover:underline">Preview 20 rows</button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </aside>
+  const canSubmit = complete && !(content.noteRequired === true && note.trim() === "");
 
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className="overflow-hidden rounded-xl border border-[#2a2a2a] bg-[#161616]">
-            <div className="flex items-center justify-between border-b border-[#2a2a2a] px-4 py-2 font-lp-mono text-[11px] text-white/50"><span>explore.sql</span><span className="hidden sm:block">Ctrl/⌘ + Enter to run</span></div>
-            <textarea value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKey} spellCheck={false} wrap="off" aria-label="SQL editor" disabled={closed} className="block h-[180px] w-full resize-none overflow-auto bg-transparent px-4 py-3 font-lp-mono text-[13px] leading-[1.6] text-[#e8e8e8] caret-app-orange outline-none disabled:opacity-60" />
-          </div>
-          {!closed && (
-            <button type="button" onClick={() => run()} disabled={running || !query.trim()} className="flex w-fit items-center gap-1.5 rounded-lg border border-app-border bg-white px-4 py-2 font-lp-body text-[13px] font-semibold text-app-charcoal disabled:opacity-50">
+  return (
+    <WorkbenchFrame
+      toolbar={
+        !closed && (
+          <>
+            <button type="button" onClick={() => run()} disabled={running || !query.trim()} className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] font-semibold hover:bg-[#eceff1] disabled:opacity-40">
               {running ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Play size={14} aria-hidden />} Run query
             </button>
-          )}
-          {error && <p role="alert" className="rounded-lg bg-app-rose-container px-4 py-2.5 font-lp-body text-[13px] text-app-rose">{error}</p>}
-          <section className="rounded-xl border border-app-border bg-white p-4">
-            <h3 className="mb-3 font-lp-body text-[12px] font-semibold text-app-charcoal">Result</h3>
-            {result ? <ResultView result={result} /> : <p className="font-lp-body text-[12.5px] text-app-muted">Run a query to look at the data.</p>}
-          </section>
-        </div>
-      </div>
-
-      <section aria-labelledby="findings-h" className="rounded-xl border border-app-border bg-white p-5">
-        <h3 id="findings-h" className="font-lp-display text-[18px] font-bold text-app-charcoal">{content.kind === "incident" ? "Your incident report" : "Your findings"}</h3>
-        <p className="mt-0.5 font-lp-body text-[12.5px] text-app-muted">Report what the data shows. You can submit again if a finding is wrong.</p>
-        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-          {content.fields.map((f) => <Field key={f.key} field={f} value={answers[f.key] ?? ""} onChange={(v) => setAnswers({ ...answers, [f.key]: v })} disabled={closed} />)}
-        </div>
-        {!closed && (
-          <>
-            <label className="mt-4 block font-lp-body text-[12px] font-semibold text-app-charcoal">
-              Note to the requester{" "}
-              <span className="font-normal text-app-muted">
-                {content.noteRequired ? "(required: 2 to 4 sentences with the key figure, where it is, and what you would do next)" : "(optional: how you found it, what you would do next)"}
-              </span>
-              <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={content.noteRequired ? 5 : 3} maxLength={2000} className={FIELD} aria-required={content.noteRequired} />
-            </label>
-            <button type="button" onClick={() => onSubmit({ answers, note: note.trim() || undefined })} disabled={submitting || !complete || (content.noteRequired === true && note.trim() === "")} className="mt-4 flex items-center gap-1.5 rounded-lg bg-app-charcoal px-4 py-2 font-lp-body text-[13px] font-semibold text-white disabled:opacity-50">
+            <button type="button" onClick={() => onSubmit({ answers, note: note.trim() || undefined })} disabled={submitting || !canSubmit} className={SUBMIT}>
               {submitting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Send size={14} aria-hidden />} Submit findings
             </button>
           </>
-        )}
+        )
+      }
+      explorerLabel="Tables"
+      explorer={content.tables.map((t) => {
+        const open = openTable === t.name;
+        return (
+          <div key={t.name}>
+            <button type="button" aria-expanded={open} onClick={() => setOpenTable(open ? null : t.name)} className={`${SIDE_ITEM} justify-between ${open ? "bg-[#e3f2fd] font-bold" : "hover:bg-[#eeeeee]"}`}>
+              <span className="flex items-center gap-2"><Table2 size={13} aria-hidden />{t.name}</span>
+              <span className="flex items-center gap-1 font-normal text-[#616161]">{t.rows.length}<ChevronDown size={13} className={open ? "rotate-180" : ""} aria-hidden /></span>
+            </button>
+            {open && (
+              <div className="px-3 pb-2 pl-8 pt-1">
+                {t.columns.map((c) => <p key={c.name} title={c.description} className="flex justify-between gap-2 font-lp-mono text-[11px]"><span>{c.name}</span><span className="text-[#616161]">{c.type}</span></p>)}
+                <button type="button" onClick={() => { const sql = `SELECT * FROM ${t.name} LIMIT 20;`; setQuery(sql); run(sql); }} className="mt-1.5 font-lp-mono text-[11px] font-semibold text-app-blue hover:underline">Preview 20 rows</button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+      panelTitle={content.kind === "incident" ? "Your incident report" : "Your findings"}
+      panel={
+        <>
+          {content.fields.map((f) => <Field key={f.key} field={f} value={answers[f.key] ?? ""} onChange={(v) => setAnswers({ ...answers, [f.key]: v })} disabled={closed} />)}
+          {!closed && (
+            <label className="block font-lp-body text-[12px] font-semibold text-app-charcoal">
+              Note to the requester{" "}
+              <span className="font-normal text-app-muted">{content.noteRequired ? "(required: 2 to 4 sentences with the key figure, where it is, and what you would do next)" : "(optional: how you found it, what you would do next)"}</span>
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={5} maxLength={2000} className={FIELD} aria-required={content.noteRequired} />
+            </label>
+          )}
+        </>
+      }
+      status="Ctrl/⌘ + Enter runs the query. Exploring is free; only your findings are graded, and you can submit again if one is wrong."
+    >
+      <div className="bg-[#161616]">
+        <p className="border-b border-[#2a2a2a]! px-4 py-1.5 font-lp-mono text-[11px] text-white/50">explore.sql</p>
+        <textarea value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKey} spellCheck={false} wrap="off" aria-label="SQL editor" disabled={closed} className="block h-[200px] w-full resize-y overflow-auto bg-transparent px-4 py-3 font-lp-mono text-[13px] leading-[1.6] text-[#e8e8e8] caret-app-orange outline-none disabled:opacity-60" />
+      </div>
+      {error && <p role="alert" className="bg-app-rose-container px-4 py-2 font-lp-body text-[13px] text-app-rose">{error}</p>}
+      <section aria-label="Result" className="min-w-0 flex-1 p-3">
+        {result ? <ResultView result={result} /> : <p className="font-lp-body text-[12.5px] text-app-muted">Run a query to look at the data.</p>}
       </section>
-    </div>
+    </WorkbenchFrame>
   );
 }

@@ -23,7 +23,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
  */
 export function RoleToolkitPanel({ toolkit }: { toolkit: RoleToolkit }) {
   return (
-    <details open className="group mb-6 rounded-2xl border border-[var(--m-rule)] bg-white p-5 sm:p-6">
+    <details className="group mb-6 rounded-2xl border border-[var(--m-rule)] bg-white p-5 sm:p-6">
       <summary className="flex cursor-pointer list-none items-start justify-between gap-3 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-blue [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
           <span className="block font-lp-body text-[12px] text-app-muted">
