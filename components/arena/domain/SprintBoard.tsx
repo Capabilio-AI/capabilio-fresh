@@ -55,7 +55,7 @@ export function SprintBoard({ sprint }: { sprint: SprintView }) {
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
           <h3 id="sprint-h" className="font-lp-display text-[20px] font-bold tracking-tight text-[var(--m-ink)]">
-            This week at {sprint.company}: {sprint.story.title}
+            This week: {sprint.story.title}
           </h3>
           <p className="mt-1 max-w-xl font-lp-body text-[13.5px] leading-relaxed text-[var(--m-muted)]">{sprint.story.blurb}</p>
         </div>

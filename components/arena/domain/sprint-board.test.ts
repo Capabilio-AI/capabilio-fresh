@@ -17,7 +17,7 @@ const html = (v: SprintView) => renderToStaticMarkup(createElement(SprintBoard, 
 describe("SprintBoard", () => {
   it("tells the story and the progress in words", () => {
     const out = html(view([ticket(1), ticket(2, { completedAt: null, nextAvailableAt: null })], "2026-10-13T12:00:00Z"));
-    expect(out).toContain("This week at BrightCart: Month-end close");
+    expect(out).toContain("This week: Month-end close"); // tickets come from several companies, so the week names none
     expect(out).toContain("Finance is closing the books.");
     expect(out).toContain("1 of 5 tickets done");
     expect(out).toContain('aria-label="Tickets this week"');

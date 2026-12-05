@@ -65,7 +65,49 @@ const T = {
   overfit: COURSES("Which tree depth should we ship?", "Hello, the team trained the same model at twelve depths. The deepest one looks best on the training data and they want to ship it. Tell me which depth to ship and how much the deep tree is over-fitting."),
 };
 
+/**
+ * More businesses for the model-building area, so two students rarely get the same story. buildPredict rejects a scenario whose pattern a plain model
+ * cannot learn, so each of these is proven playable by lib/arena-workstations/role-coverage.test.ts and ml-templates variety test.
+ */
+const num = (name: string, min: number, max: number, effect: number, kind: "int" | "float" = "int", missing = 0) => ({ name, kind, min, max, effect, missing });
+const cat = (name: string, values: [string, number, number][]) => ({ name, kind: "category" as const, categories: values.map(([value, weight, effect]) => ({ value, weight, effect })) });
+const spec = (entity: string, id_column: string, name: string, positive_meaning: string, prevalence: number, features: unknown[]) => DatasetSpecSchema.parse({ entity, id_column, target: { name, positive_meaning, prevalence }, features });
+
+const MORE: { id: string; difficulty: "easy" | "medium"; spec: ReturnType<typeof spec>; texts: Texts }[] = [
+  {
+    id: "ds-clinic-no-show", difficulty: "easy",
+    spec: spec("patient", "booking_id", "missed", "the patient did not turn up", 0.4, [num("days_booked_ahead", 0, 45, 2.4), num("past_missed_visits", 0, 5, 2.6), num("distance_km", 1, 40, 1.2, "float", 0.06), num("age", 18, 80, -0.8), cat("reminder", [["sms", 50, 0], ["call", 25, -0.8], ["none", 25, 0.9]]), cat("slot", [["morning", 50, -0.2], ["evening", 50, 0.2]])]),
+    texts: texts("Sanjeevani Clinics", { name: "Dr. Anita Menon", title: "Operations Director" }, "Which patients will miss their appointment?", "Hi, empty slots cost us every day. Using past bookings, build a model that says who is likely not to turn up, and give me its call for each booking next week."),
+  },
+  {
+    id: "ds-late-delivery", difficulty: "easy",
+    spec: spec("order", "order_id", "late", "the order arrived late", 0.4, [num("distance_km", 1, 18, 2.5, "float"), num("items", 1, 12, 0.9), num("prep_minutes", 5, 45, 2.0, "int", 0.05), num("riders_free", 0, 15, -1.9), cat("weather", [["clear", 65, -0.4], ["rain", 35, 1.1]]), cat("area", [["central", 40, 0.2], ["outer", 60, 0]])]),
+    texts: texts("Tiffin Trail", { name: "Rohit Sharma", title: "City Operations Lead" }, "Which orders will arrive late?", "Hello, customers get angry when we promise 30 minutes and miss it. Using last month's orders, predict which new orders will be late so we can warn people early."),
+  },
+  {
+    id: "ds-gym-renewal", difficulty: "easy",
+    spec: spec("member", "member_id", "renewed", "the member renewed", 0.45, [num("visits_per_month", 0, 24, 2.7), num("months_as_member", 1, 48, 1.1), num("classes_joined", 0, 20, 1.4, "int", 0.05), num("complaints", 0, 4, -1.6), cat("plan", [["monthly", 55, -0.6], ["yearly", 45, 0.7]]), cat("trainer", [["yes", 30, 0.6], ["no", 70, -0.1]])]),
+    texts: texts("PulseFit Studios", { name: "Sneha Iyer", title: "Member Experience Manager" }, "Which members will renew?", "Hi, we can only phone some members before their plan ends. Build a model from last year's members and tell me who is likely to renew."),
+  },
+  {
+    id: "ds-product-returns", difficulty: "medium",
+    spec: spec("order", "order_id", "returned", "the item was sent back", 0.22, [num("price", 200, 8000, 1.0, "float"), num("past_return_rate_pct", 0, 80, 2.9), num("delivery_days", 1, 12, 1.4), num("reviews_read", 0, 30, -1.2, "int", 0.08), cat("category", [["clothing", 45, 1.1], ["electronics", 25, -0.3], ["home", 30, -0.5]]), cat("payment", [["cash_on_delivery", 40, 0.6], ["prepaid", 60, -0.2]])]),
+    texts: texts("Rangoli Fashions", { name: "Imran Qureshi", title: "Head of Supply" }, "Which orders will be returned?", "Hello, returns are eating our margin. They are not that common, so a model that says 'nothing returns' is useless to me. Find the risky orders."),
+  },
+  {
+    id: "ds-machine-failure", difficulty: "medium",
+    spec: spec("machine", "reading_id", "failed", "the machine failed within a week", 0.18, [num("temperature_c", 40, 110, 2.6, "float", 0.05), num("vibration_mm_s", 1, 12, 2.8, "float"), num("days_since_service", 0, 180, 1.8), num("load_pct", 20, 100, 1.0), cat("line", [["a", 34, 0], ["b", 33, 0.3], ["c", 33, -0.2]]), cat("shift", [["day", 50, -0.1], ["night", 50, 0.2]])]),
+    texts: texts("Vindhya Components", { name: "Meera Joshi", title: "Plant Maintenance Head" }, "Which machines will fail this week?", "Hi, a surprise breakdown stops the whole line. Failures are rare in our sensor history, but I need them caught. Predict which of these readings are trouble."),
+  },
+  {
+    id: "ds-scholarship-dropout", difficulty: "medium",
+    spec: spec("student", "student_id", "dropped_out", "the student left the programme", 0.18, [num("attendance_pct", 30, 100, -2.9, "int", 0.05), num("backlogs", 0, 6, 2.5), num("travel_minutes", 5, 150, 1.1), num("fee_delay_days", 0, 90, 1.7), cat("residence", [["hostel", 40, -0.3], ["home", 60, 0.2]]), cat("mentor", [["assigned", 55, -0.5], ["none", 45, 0.5]])]),
+    texts: texts("Vidya Setu Foundation", { name: "Prakash Rao", title: "Scholarship Programme Lead" }, "Which scholars are at risk of dropping out?", "Hello, we want to reach students before they leave, not after. Few leave, so finding them matters more than being right about everyone else."),
+  },
+];
+
 export const DATA_SCIENCE_ML_TEMPLATES: MlTemplate[] = [
+  ...MORE.map((m): MlTemplate => ({ id: m.id, title: m.texts.title, areas: ["model-building"], difficulty: m.difficulty, minLevel: "fresher", build: persist((rng) => buildPredict(m.spec, rng, m.difficulty, m.texts)) })),
   { id: "ds-ab-significance", title: T.ab.title, areas: ["experiment-design"], difficulty: "easy", minLevel: "fresher", build: persist((rng) => abSignificance(rng, T.ab)) },
   { id: "ds-sample-size", title: T.power.title, areas: ["experiment-design"], difficulty: "medium", minLevel: "fresher", build: persist((rng) => sampleSize(rng, T.power)) },
   { id: "ds-simpsons-paradox", title: T.simpson.title, areas: ["experiment-design"], difficulty: "medium", minLevel: "fresher", build: persist((rng) => simpsons(rng, T.simpson)) },
