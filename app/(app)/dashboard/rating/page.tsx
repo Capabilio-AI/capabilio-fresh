@@ -6,7 +6,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { untyped } from "@/lib/org/db";
 import { getPortfolioElo } from "@/lib/portfolio/elo";
 import { lastActiveAt, roleAssessedAt } from "@/lib/elo/activity";
-import { decayStartDay, decayStatus, istDay, personalStartDay } from "@/lib/elo/decay";
+import { decayStatus, istDay, personalStartDay } from "@/lib/elo/decay";
 import { summarise, type RatingEvent } from "@/lib/elo/journey";
 import { DashboardSubNav } from "@/components/dashboard/DashboardSubNav";
 import { LiveRefresh } from "@/components/live/LiveRefresh";
@@ -33,9 +33,9 @@ export default async function RatingPage() {
   if (error) throw error;
   const events: RatingEvent[] = ((rows ?? []) as { created_at: string; source: RatingEvent["source"]; change: number; new_rating: number; reason: string | null }[]).reverse().map((e) => ({ at: e.created_at, source: e.source, change: e.change, rating: Math.round(e.new_rating), reason: e.reason }));
   const now = new Date();
-  const startDay = personalStartDay(decayStartDay(), assessed);
+  const startDay = personalStartDay(assessed);
   const status = decayStatus({ lastActive, startDay, now, rating: elo.rating });
-  // while decay is off, show the real days since the last activity; once on, show the clock that actually counts
+  // before the clock has started, show the real days since the last activity; after, the days that actually count
   const since = lastActive ?? assessed;
   const idleDays = status.state === "off" ? (since ? Math.max(0, Math.round((Date.parse(istDay(now)) - Date.parse(istDay(since))) / 86_400_000)) : 0) : status.idleDays;
   const s = summarise(events, elo.rating);

@@ -1,18 +1,18 @@
 // Skill decay: after 14 days with no learning and no proving, the main-role ELO drops 2 a day from the 15th day until the student is active again.
-// Pure. Days are calendar days in India. Nothing happens unless a start date is set, and time before that date never counts.
+// Pure. Days are calendar days in India. Each student's clock starts
+// when they finish their role assessment; there is nothing to configure.
 export const GRACE_DAYS = 14;
 export const POINTS_PER_DAY = 2;
 /** decay never takes anyone below the rating every student starts with */
 export const FLOOR_RATING = 400;
 /** the notice turns into a warning this many days before the first loss */
 export const WARN_DAYS = 5;
+/** the day decay was introduced: whoever had already finished their assessment gets a fresh 14 days from here, never an immediate loss */
+export const RELEASE_DAY = "2026-12-05";
 
 const IST_MS = 5.5 * 3_600_000;
 export const istDay = (at: Date): string => new Date(at.getTime() + IST_MS).toISOString().slice(0, 10);
 const dayNumber = (day: string) => Math.floor(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
-
-/** YYYY-MM-DD from ELO_DECAY_START, or null: decay is off. */
-export const decayStartDay = (value = process.env.ELO_DECAY_START): string | null => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) ? value : null);
 
 export interface DecayStatus {
   state: "off" | "safe" | "warning" | "decaying" | "floor";
@@ -21,11 +21,11 @@ export interface DecayStatus {
   daysLeft: number;
 }
 
-/** A student's own clock starts the day they finish their role assessment, never before decay was launched. null: not started for them. */
-export const personalStartDay = (launchDay: string | null, assessedAt: Date | null): string | null => {
-  if (!launchDay || !assessedAt) return null;
+/** The day a student's clock starts: their role assessment, or the release day for those who assessed before it. null: no role assessment yet. */
+export const personalStartDay = (assessedAt: Date | null, releaseDay: string = RELEASE_DAY): string | null => {
+  if (!assessedAt) return null;
   const assessed = istDay(assessedAt);
-  return assessed > launchDay ? assessed : launchDay;
+  return assessed > releaseDay ? assessed : releaseDay;
 };
 
 export function decayStatus(i: { lastActive: Date | null; startDay: string | null; now: Date; rating: number }): DecayStatus {

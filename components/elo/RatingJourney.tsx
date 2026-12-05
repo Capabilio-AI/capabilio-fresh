@@ -32,7 +32,7 @@ export function RatingJourney({ events, rating, idleDays, live }: { events: Rati
     <section aria-labelledby="journey-h" className="overflow-hidden rounded-3xl bg-[#141414] text-white">
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
         <h2 id="journey-h" className="font-lp-display text-[20px] font-bold">Your rating journey</h2>
-        <p className="text-[12px] text-white/60">Dashed line: the next {AHEAD} days if you did nothing{live ? "" : " once decay is switched on"}</p>
+        <p className="text-[12px] text-white/60">Dashed line: the next {AHEAD} days if you did nothing{live ? "" : " once your decay clock starts"}</p>
       </div>
       <div className="overflow-x-auto px-2">
         <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full min-w-[640px]" role="group" aria-label={`Rating now ${rating}. ${events.length} changes. If idle, ${ahead[AHEAD]} in ${AHEAD} days.`}>

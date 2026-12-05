@@ -10,7 +10,7 @@ export function DecayClock({ status, idleDays, lastActive }: { status: DecayStat
   const urgent = losing || status.state === "warning";
   const used = Math.min(GRACE_DAYS, idleDays);
   const tone = urgent ? "#c2410c" : "#17784a";
-  const headline = off ? "Decay is not switched on yet" : losing ? `Dropping ${POINTS_PER_DAY} points a day` : status.state === "floor" ? "Resting at the starting rating" : `Protected for ${days(status.daysLeft)}`;
+  const headline = off ? "Your decay clock has not started" : losing ? `Dropping ${POINTS_PER_DAY} points a day` : status.state === "floor" ? "Resting at the starting rating" : `Protected for ${days(status.daysLeft)}`;
   const arc = (i: number) => {
     const a = ((i / GRACE_DAYS) * 360 - 90) * (Math.PI / 180), b = (((i + 0.82) / GRACE_DAYS) * 360 - 90) * (Math.PI / 180);
     const p = (t: number) => `${100 + 82 * Math.cos(t)},${100 + 82 * Math.sin(t)}`;
@@ -25,7 +25,7 @@ export function DecayClock({ status, idleDays, lastActive }: { status: DecayStat
       </svg>
       <div className="min-w-0">
         <h2 id="clock-h" className="font-lp-display text-[24px] font-bold leading-tight text-[var(--m-ink)]">{headline}</h2>
-        <p className="mt-1 text-[13px] text-[var(--m-muted)]">{lastActive ? `Last learning or proof: ${lastActive.toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" })}.` : "No learning or proof recorded yet."}{off ? " No points are being lost." : ""}</p>
+        <p className="mt-1 text-[13px] text-[var(--m-muted)]">{lastActive ? `Last learning or proof: ${lastActive.toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" })}.` : "No learning or proof recorded yet."}{off ? " It starts when you finish your role assessment; no points are being lost." : ""}</p>
         <ul className="mt-3 flex flex-col gap-1 text-[13.5px] text-[var(--m-ink)]">
           <li><strong>{GRACE_DAYS} days</strong> without learning or proving cost nothing.</li>
           <li>From day {GRACE_DAYS + 1}: <strong>−{POINTS_PER_DAY} every day</strong>, never below {FLOOR_RATING}. It changes your profile, portfolio and ranking.</li>
