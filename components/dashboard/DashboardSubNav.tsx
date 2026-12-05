@@ -8,6 +8,7 @@ import type { CareerStage } from "@/lib/stage/stage";
 
 const TABS: { label: string; href: string; jobTrackOnly?: boolean; launchpadOnly?: boolean; roleOnly?: boolean; stages: CareerStage[] }[] = [
   { label: "Overview", href: "/dashboard", stages: ["student", "graduate", "professional"] },
+  { label: "ELO & Decay", href: "/dashboard/rating", roleOnly: true, stages: ["student", "graduate"] },
   { label: "Portfolio", href: "/dashboard/portfolio", stages: ["student", "graduate", "professional"] },
   { label: "Skill Passport", href: "/dashboard/passport", roleOnly: true, stages: ["student", "graduate", "professional"] },
   { label: "Skills", href: "/dashboard/skills", roleOnly: true, stages: ["student", "graduate"] },

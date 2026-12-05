@@ -132,17 +132,17 @@ describe("running out of time with nothing submitted", () => {
     expect(recordMiss).not.toHaveBeenCalled();
   });
 
-  it("closes the ticket as unanswered and takes the full worth of the ticket from both ratings, like an answer with nothing right", async () => {
+  it("closes the ticket as unanswered and takes a fixed 4 from both ratings, whatever the difficulty", async () => {
     const t = spent(480);
     const r = await expireIfTimedOut(service(t), "u1", "a1");
-    expect(r).toMatchObject({ eloChange: -12 });
+    expect(r).toMatchObject({ eloChange: -4 });
     expect(Date.parse(r!.nextAvailableAt)).toBeGreaterThan(Date.now() + 23 * 3_600_000);
     const row = t.arena_domain_assignments[0] as Record<string, unknown>;
     expect(row).toMatchObject({ status: "unexplained" });
     expect(row.completed_at).toBeTruthy();
     expect(row.grade).toMatchObject({ passed: false, timed_out: true, checks: [] });
-    expect(recordMiss).toHaveBeenCalledWith("u1", expect.objectContaining({ attemptId: "a1", roleKey: "data-analyst", areaChange: -12, careerChange: -8 }));
-    expect(r).toMatchObject({ eloChange: -12, careerEloChange: -8 });
+    expect(recordMiss).toHaveBeenCalledWith("u1", expect.objectContaining({ attemptId: "a1", roleKey: "data-analyst", areaChange: -4, careerChange: -4 }));
+    expect(r).toMatchObject({ eloChange: -4, careerEloChange: -4 });
   });
 
   it("moves the Domain streak, like a pass does, when the ticket closes unanswered", async () => {

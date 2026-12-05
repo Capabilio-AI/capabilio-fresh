@@ -166,7 +166,7 @@ async function generate(ctx: GenerationContext): Promise<GeneratedChallenge> {
   return world && ctx.worldSeed !== undefined ? generateFromWorld(ctx, world) : generateWithAi(ctx);
 }
 
-const SubmissionSchema = z.object({ query: z.string().trim().min(1).max(5000), note: z.string().max(2000).optional() });
+const SubmissionSchema = z.object({ query: z.string().trim().max(5000), note: z.string().max(2000).optional() });
 export type SqlSubmission = z.infer<typeof SubmissionSchema>;
 
 export const sqlTool: ToolDefinition<SqlSubmission> = {
@@ -178,6 +178,8 @@ export const sqlTool: ToolDefinition<SqlSubmission> = {
   async grade(content, answerKey, submission) {
     const c = content as unknown as SqlContent;
     const key = answerKey as unknown as SqlAnswerKey;
+    // Submit always counts: an empty editor is a scored miss, not a refused request
+    if (!submission.query) return { passed: false, message: "Nothing was written, so there is no query to check.", checks: [{ label: "A query was submitted", passed: false }] };
     if (isScriptKey(key)) return gradeScript(c, key, submission.query);
     const [expected, actual] = await engineOf(c.engine).runners.query(seedOf(c), [key.reference_query, submission.query]);
     const feedback = gradeSqlResult(expected, actual);

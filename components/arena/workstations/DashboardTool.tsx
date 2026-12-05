@@ -88,7 +88,7 @@ export function DashboardTool({ attemptId, content, closed, submitting, onSubmit
         <span className="min-w-0 truncate text-[13px] font-semibold">{dataset.name} report</span>
         <span className="hidden text-[11.5px] text-[var(--pbi-muted)] sm:inline">Power BI-style builder · one visual per page</span>
         {!closed && (
-          <button type="button" onClick={() => onSubmit({ spec, note: note.trim() || undefined })} disabled={submitting || Boolean(series.error) || (content.noteRequired === true && note.trim() === "")} className="ml-auto flex items-center gap-1.5 rounded-sm bg-[var(--pbi-yellow)] px-3.5 py-1 text-[12.5px] font-semibold hover:brightness-95 disabled:opacity-50">
+          <button type="button" onClick={() => onSubmit({ spec, note: note.trim() || undefined })} disabled={submitting} className="ml-auto flex items-center gap-1.5 rounded-sm bg-[var(--pbi-yellow)] px-3.5 py-1 text-[12.5px] font-semibold hover:brightness-95 disabled:opacity-50">
             {submitting && <Loader2 size={13} className="animate-spin" />}
             Publish
           </button>

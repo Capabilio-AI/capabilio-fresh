@@ -18,3 +18,12 @@ describe("model-building scenarios", () => {
     }
   }, 120_000);
 });
+
+describe("every notebook area has several stories", () => {
+  it.each(["experiment-design", "model-evaluation", "feature-engineering", "model-building"])("%s", (area) => {
+    const list = DATA_SCIENCE_ML_TEMPLATES.filter((t) => t.areas.includes(area) && t.minLevel === "fresher");
+    expect(list.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(list.map((t) => t.title)).size).toBe(list.length);
+    for (const t of list) for (const seed of [11, 222, 3333]) expect(t.build(makeRng(seed)).title).toBe(t.title);
+  }, 120_000);
+});

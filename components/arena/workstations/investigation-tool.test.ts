@@ -27,8 +27,8 @@ describe("InvestigationTool", () => {
     expect(out).toContain("Submit findings");
   });
 
-  it("cannot be submitted until every finding is filled, and closes cleanly", () => {
-    expect(html()).toMatch(/<button[^>]*disabled=""[^>]*>[^]*Submit findings/);
+  it("can be submitted as it stands, and closes cleanly", () => {
+    expect(html()).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>)[^])*Submit findings/);
     const closed = html({ closed: true });
     expect(closed).not.toContain("Submit findings");
     expect(closed).not.toContain("Run query");

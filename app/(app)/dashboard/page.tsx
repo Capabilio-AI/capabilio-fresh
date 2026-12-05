@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { timed } from "@/lib/timing";
+import { SkillDecayNotice } from "@/components/dashboard/SkillDecayNotice";
 import { LearningLine } from "@/components/dashboard/transit/LearningLine";
 import { ArenaPlatform } from "@/components/dashboard/transit/ArenaPlatform";
 import Link from "next/link";
@@ -222,12 +223,15 @@ export default async function DashboardPage() {
 
       <div className="flex flex-col gap-5 pt-6">
         {overview ? (
+          <>
+          <Suspense fallback={null}><SkillDecayNotice userId={user.id} rating={overview.elo} /></Suspense>
           <OverviewHub
             o={overview}
             path={<Suspense fallback={<PanelSkeleton />}><PathPanel userId={user.id} /></Suspense>}
             arena={<Suspense fallback={<PanelSkeleton />}><ArenaPanel userId={user.id} /></Suspense>}
             vaultCount={vaultItems.length}
           />
+          </>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.1fr_1fr]">

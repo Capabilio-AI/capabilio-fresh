@@ -24,7 +24,7 @@ import { areasForLevel } from "@/lib/workplace/areas";
 import { ensureSprint, loadSprintView, stampTicket } from "@/lib/workplace/sprint-server";
 import { untyped } from "@/lib/org/db";
 import { recordArenaMiss, recordArenaPass } from "@/lib/assess/arena";
-import { careerPassGain, missChange } from "@/lib/assess/arena-rules";
+import { careerPassGain, missChange, TIMEOUT_PENALTY } from "@/lib/assess/arena-rules";
 import type { Db } from "@/lib/assess/db";
 import { GenerationRejected, difficultyForRating, ELO_BY_DIFFICULTY, type GeneratedChallenge, type GradeResult } from "./types";
 
@@ -498,8 +498,8 @@ export async function expireIfTimedOut(service: Service, userId: string, attempt
     .select("id");
   if (!closed?.length) throw new AttemptError("This task was just closed.", 409, { code: "not_applicable" });
 
-  const areaChange = missChange(ELO_BY_DIFFICULTY[difficulty], []);
-  const miss = await recordArenaMiss(userId, { attemptId, roleKey: attempt.role_key, areaChange, careerChange: missChange(careerPassGain(difficulty), []), reason: `Arena ${difficulty} challenge: time ran out with no answer`, difficulty, ...(await skillsOfArea(service, attempt.role_key, attempt.skill_area_key ?? "")), streak: await streakAfterClosing(service, userId) });
+  const areaChange = -TIMEOUT_PENALTY;
+  const miss = await recordArenaMiss(userId, { attemptId, roleKey: attempt.role_key, areaChange, careerChange: -TIMEOUT_PENALTY, reason: `Arena ${difficulty} challenge: time ran out with no answer`, difficulty, ...(await skillsOfArea(service, attempt.role_key, attempt.skill_area_key ?? "")), streak: await streakAfterClosing(service, userId) });
   logArenaEvent("task.timed_out", { userId, attemptId, area: attempt.skill_area_key ?? "", areaChange: String(miss?.areaChange ?? 0), careerChange: String(miss?.careerChange ?? 0) });
   return { eloChange: miss?.areaChange ?? areaChange, careerEloChange: miss?.careerChange ?? 0, nextAvailableAt };
 }

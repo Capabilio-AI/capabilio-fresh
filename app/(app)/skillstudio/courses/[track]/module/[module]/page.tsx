@@ -6,6 +6,8 @@ import { requireAuthedUser } from "@/lib/supabase/auth";
 import { createServiceClient } from "@/lib/supabase/service";
 import { SkillStudioSubNav } from "@/components/skillstudio/SkillStudioSubNav";
 import { ModuleTest } from "@/components/languages/ModuleTest";
+import { LessonPractice } from "@/components/languages/studio/LessonPractice";
+import { practiceFor } from "@/lib/languages/practice";
 import { findTrack } from "@/lib/languages";
 import { loadProgress } from "@/lib/languages/progress";
 import { ProfileRuleNote } from "@/components/skillstudio/ProfileRuleNote";
@@ -53,6 +55,13 @@ export default async function ModuleTestPage({ params }: { params: Promise<{ tra
           </section>
         ) : (
         <ModuleTest track={track.key} module={m.key} nextHref={nextModule ? `/skillstudio/courses/${track.key}/${nextModule.lessons[0].key}` : `/skillstudio/courses/${track.key}`} nextLabel={nextModule ? `Start: ${nextModule.title}` : "Back to the course"} finalModule={nextModule ? undefined : { courseTitle: track.title }} />
+        )}
+        {left.length === 0 && practiceFor(track.key, m.key).length > 0 && (
+          <section aria-labelledby="practical" className="mt-8 rounded-2xl border border-[var(--m-rule)] bg-white p-5">
+            <h2 id="practical" className="font-lp-display text-[22px] font-bold text-[var(--m-ink)]">Practical challenges</h2>
+            <p className="mb-4 mt-1 text-[14.5px] text-[var(--m-muted)]">Real-world tasks using this whole module: easy, medium and hard. Extra practice; the module test above is what proves the module.</p>
+            <LessonPractice track={track.key} lessonKey={m.key} />
+          </section>
         )}
       </div>
     </div>

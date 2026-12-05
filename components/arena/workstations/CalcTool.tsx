@@ -67,7 +67,7 @@ export function CalcTool({ attemptId, content, closed, submitting, onSubmit, las
           })}
         </div>
         {!closed && (
-          <button type="button" onClick={() => onSubmit({ answers })} disabled={submitting || !complete} className="mt-4 flex items-center gap-1.5 rounded-lg bg-app-charcoal px-4 py-2 font-lp-body text-[13px] font-semibold text-white disabled:opacity-50">
+          <button type="button" onClick={() => onSubmit({ answers })} disabled={submitting} className="mt-4 flex items-center gap-1.5 rounded-lg bg-app-charcoal px-4 py-2 font-lp-body text-[13px] font-semibold text-white disabled:opacity-50">
             {submitting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Send size={14} aria-hidden />} Submit
           </button>
         )}

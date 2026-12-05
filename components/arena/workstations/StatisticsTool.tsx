@@ -54,7 +54,7 @@ export function StatisticsTool({ attemptId, content, closed, submitting, onSubmi
             <span className="px-1 text-[13px] font-semibold">{dataset.name}.csv</span>
             <span className="text-[12px]"><DownloadCsv name={dataset.name} columns={dataset.columns} rows={dataset.rows} /></span>
             {!closed && (
-              <button type="button" onClick={() => onSubmit({ answers, working: working.trim() || undefined })} disabled={submitting || !complete} className={SUBMIT}>
+              <button type="button" onClick={() => onSubmit({ answers, working: working.trim() || undefined })} disabled={submitting} className={SUBMIT}>
                 {submitting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Send size={14} aria-hidden />} Submit report
               </button>
             )}
@@ -103,7 +103,7 @@ export function StatisticsTool({ attemptId, content, closed, submitting, onSubmi
             )}
           </>
         }
-        status={<>{dataset.rows.length} cases · {dataset.columns.length} variables{!closed && !complete ? " · Answer every field to submit." : ""}</>}
+        status={<>{dataset.rows.length} cases · {dataset.columns.length} variables{!closed && !complete ? " · Some answers are still empty; they count as wrong if you submit." : ""}</>}
       >
         <div className="p-3">
             {tab === "data" && <DataTable columns={dataset.columns} rows={dataset.rows} maxHeight={520} />}

@@ -221,10 +221,44 @@ function practiceIndexMode() {
   console.log(`wrote practice for ${files.length} lessons`);
 }
 
+// ------------------------------------------------------------------------------------------------ module practice
+// Three real-world challenges after each module, proven like lesson practice. generated/module-practice/<moduleKey>.json; `module-index` collects them.
+async function modulePracticeMode(which: string) {
+  const { htmlTrack } = await import("@/lib/languages/html");
+  const picked = htmlTrack.modules.filter((m) => which === "all" || m.key === which);
+  if (picked.length === 0) throw new Error("no such module");
+  mkdirSync(`${DIR}/generated/module-practice`, { recursive: true });
+  for (const m of picked) {
+    const file = `${DIR}/generated/module-practice/${m.key}.json`;
+    if (existsSync(file)) continue;
+    const taught = htmlTrack.modules.slice(0, htmlTrack.modules.indexOf(m) + 1).flatMap((x) => x.lessons.map((l) => l.title)).join("; ");
+    const tasks: unknown[] = [];
+    for (const [level, rule] of LEVELS) {
+      console.log(`Module challenge ${m.key} ${level}`);
+      const brief = `A PRACTICAL, job-like challenge after the module "${m.title}" (${m.summary}). It must combine at least two of these lessons: ${m.lessons.map((l) => l.title).join("; ")}. Taught so far: ${taught}. Need nothing taught later.\n${rule.replace(/this lesson/g, "this module")}\nOpen with a realistic request from a workplace in India (a clinic, a shop, a college office, a delivery firm). Do not repeat the module test problem${m.challenge ? ` "${m.challenge.title}"` : ""} or an earlier one of: ${tasks.map((t) => (t as { title: string }).title).join("; ") || "none"}. The starter is a small page with real work left to do.`;
+      tasks.push({ key: m.key, ...(await draftProblem(`Challenge for module "${m.title}"`, brief, "that gives a student a practical challenge after a whole module", PracticeProblem, PRACTICE_SIZE)) });
+    }
+    writeFileSync(file, JSON.stringify(tasks, null, 2) + "\n");
+  }
+}
+
+function moduleIndexMode() {
+  const dir = `${DIR}/generated/module-practice`;
+  const files = readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
+  const body = files.map((f) => {
+    const items = (JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as (z.infer<typeof Problem> & { key: string })[]).map((c, i) => ({ ...c, key: String(i) }));
+    return `  ${q(f.replace(/\.json$/, ""))}: Object.values({\n${challengeBody(items)}\n}),`;
+  }).join("\n");
+  writeFileSync(`${DIR}/module-practice.ts`, `${FILE_HEAD(dir)}export const modulePractice: Record<string, HtmlChallenge[]> = {\n${body}\n};\n`);
+  console.log(`wrote challenges for ${files.length} modules`);
+}
+
 const [mode, which = "all"] = process.argv.slice(2);
 if (mode === "lessons") await lessonsMode(which);
 else if (mode === "problems") await problemsMode(which);
 else if (mode === "index") indexMode();
 else if (mode === "practice") await practiceMode(which);
 else if (mode === "practice-index") practiceIndexMode();
+else if (mode === "module-practice") await modulePracticeMode(which);
+else if (mode === "module-index") moduleIndexMode();
 else throw new Error("usage: author:html <lessons|problems|index|practice|practice-index> [moduleKey|all]");
