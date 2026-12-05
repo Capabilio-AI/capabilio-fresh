@@ -54,9 +54,11 @@ export interface MlTemplate {
   areas: string[];
   /** set when the ticket is told as one company's, so a connected project can ask for it */
   company?: string;
+  /** built from the student's own company-wide data (the second argument), so stages of one project see the same records */
+  shared?: boolean;
   difficulty: Difficulty;
   minLevel: ExperienceLevel;
-  build(rng: Rng): MlDraft;
+  build(rng: Rng, worldSeed?: number): MlDraft;
 }
 
 export class MlRejected extends Error {}

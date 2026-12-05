@@ -1,4 +1,5 @@
-import { buildPredict, type MlTemplate, type Texts } from "../ml/tickets";
+import { buildPredict, buildPrep, MlRejected, type MlTemplate, type Texts } from "../ml/tickets";
+import { hashSeed, makeRng } from "../rng";
 import { DatasetSpecSchema } from "../ml/spec";
 import { abSignificance, multipleComparisons, sampleSize, simpsons } from "./experiment";
 import { encodeAndTransform, trainOnlyScaling } from "./features";
@@ -120,6 +121,25 @@ const B = {
   threshold: at(CRM, "BrightCart: what does the order-risk model catch at our cut-off?", "Hi, the order-risk model scores every order and we review anything at 0.5 or more. Tell me how many reviews are right, what we miss and how busy the team would be at a lower cut-off."),
   overfit: at(CRM, "BrightCart: which tree depth should we ship?", "Hello, the same model was trained at twelve depths for BrightCart. The deepest looks best on training data. Tell me which depth to ship and how much the deep one is over-fitting."),
 };
+/**
+ * One BrightCart customer table per student. Rows are generated one after another from a seed, so the preparation stage (first 240 customers) and the model
+ * stage (all of them) read the same customers. The seed is the first one for this student on which a winnable model task exists, so both stages agree.
+ */
+export function customerSeed(worldSeed: number): number {
+  for (let i = 0; i < 8; i++) {
+    const seed = hashSeed(worldSeed, "bc-customers", i);
+    try {
+      buildPredict(REPEAT_SPEC, makeRng(seed), "easy", B.repeat);
+      return seed;
+    } catch (e) {
+      if (!(e instanceof MlRejected)) throw e;
+    }
+  }
+  throw new MlRejected("no usable customer table for this student");
+}
+const PREP = at(CRM, "BrightCart: clean the customer export before modelling", "Hi, here is the raw customer export, duplicates and messy text included. These are the same customers we will build the repeat-order model on next, so clean it carefully and tell me what you find.");
+const prepare: MlTemplate = { id: "ds-bc-prep", title: PREP.title, areas: ["feature-engineering"], company: BC, shared: true, difficulty: "easy", minLevel: "fresher", build: (rng, worldSeed) => buildPrep(REPEAT_SPEC, worldSeed === undefined ? rng : makeRng(customerSeed(worldSeed)), PREP) };
+const connectedModel: MlTemplate = { id: "ds-bc-repeat-connected", title: B.repeat.title, areas: ["model-building"], company: BC, shared: true, difficulty: "easy", minLevel: "fresher", build: (rng, worldSeed) => buildPredict(REPEAT_SPEC, worldSeed === undefined ? rng : makeRng(customerSeed(worldSeed)), "easy", B.repeat) };
 const bc = (id: string, texts_: Texts, area: string, difficulty: "easy" | "medium", build: MlTemplate["build"]): MlTemplate => ({ id, title: texts_.title, areas: [area], company: BC, difficulty, minLevel: "fresher", build });
 
 // More businesses for the areas whose files are company neutral (variant/converted, plan/spend/renewed, score/actual, depth/accuracy): the same builder and
@@ -153,7 +173,8 @@ export const DATA_SCIENCE_ML_TEMPLATES: MlTemplate[] = [
   bc("ds-bc-ab", B.ab, "experiment-design", "easy", persist((rng) => abSignificance(rng, B.ab))),
   bc("ds-bc-sample-size", B.power, "experiment-design", "medium", persist((rng) => sampleSize(rng, B.power))),
   bc("ds-bc-scaling", B.scaling, "feature-engineering", "medium", persist((rng) => trainOnlyScaling(rng, B.scaling))),
-  bc("ds-bc-repeat-purchase", B.repeat, "model-building", "easy", persist((rng) => buildPredict(REPEAT_SPEC, rng, "easy", B.repeat))),
+  prepare,
+  connectedModel,
   bc("ds-bc-threshold", B.threshold, "model-evaluation", "easy", persist((rng) => thresholdMetrics(rng, B.threshold))),
   bc("ds-bc-overfit", B.overfit, "model-evaluation", "easy", persist((rng) => overfitGap(rng, B.overfit))),
   ...MORE.map((m): MlTemplate => ({ id: m.id, title: m.texts.title, areas: ["model-building"], difficulty: m.difficulty, minLevel: "fresher", build: persist((rng) => buildPredict(m.spec, rng, m.difficulty, m.texts)) })),
